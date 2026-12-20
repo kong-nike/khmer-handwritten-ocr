@@ -118,9 +118,13 @@ def export_external_hf_train(
         norm_text = normalize_text(raw_text)
         if not norm_text:
             continue
-        img = ex["image"]
-        img_path = images_out_dir / f"{source_label}_{idx:06d}.png"
+        img = ex.get("image")
+        if img is None:
+            continue
+        img_path = (images_out_dir / f"{source_label}_{idx:06d}.png").resolve()
         if not img_path.exists():
+            if img.mode not in ("RGB", "L"):
+                img = img.convert("RGB")
             img.save(img_path)
         rows.append(
             {
