@@ -158,6 +158,12 @@ print(len(train), train[0]["text"])
 
 ## 6. Modelling & Evaluation Requirements
 
+### Experiment Results Tracker (217-Line Class Test Set, NFC Normalized)
+
+| Model | Lines | CER (%) | WER (%) | Exact (%) | Khmer CER (%) | Latin CER (%) | Mixed CER (%) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Netra-OCR (zero-shot baseline)** | 217 | **50.92** | 155.88 | 1.38 | 50.81 | - | 62.86 |
+
 - **Baseline (Zero-shot):** Run an existing Khmer OCR model without fine-tuning (e.g., **Netra-OCR**, trained on printed Khmer) on the 217-line test set and report its score.
 - **Member Models:** Each team member fine-tunes or trains their assigned model/approach on the training data.
 - **Comparative Study:** Compare all member models against the zero-shot baseline.
