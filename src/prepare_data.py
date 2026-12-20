@@ -59,10 +59,16 @@ def load_manifest(csv_path: Path, split_name: str, source_name: str = "class") -
             raw_text = row.get(text_col, "")
             norm_text = normalize_text(raw_text)
             raw_script = row.get(script_col) if script_col else None
+            raw_img_path = str(row[img_col]).strip()
+            img_path = Path(raw_img_path)
+            if not img_path.is_absolute():
+                candidate = csv_path.parent / img_path
+                if candidate.exists():
+                    raw_img_path = str(candidate.resolve())
             rows.append(
                 {
                     "line_id": str(row[id_col]).strip(),
-                    "image_path": str(row[img_col]).strip(),
+                    "image_path": raw_img_path,
                     "text": norm_text,
                     "script": canonical_script_tag(raw_script, norm_text),
                     "source": source_name,
