@@ -29,7 +29,12 @@ See [CV_PROJECT_OVERVIEW.md](CV_PROJECT_OVERVIEW.md) for full assignment details
 ├── demo/app.py                           # Gradio demo app (upload line image -> recognized text)
 ├── notebooks/
 │   ├── 01_data_and_eval_colab.ipynb      # Shared Drive zip prep, eval, compare & demo (Colab)
-│   └── 02_baseline_compare_colab.ipynb   # Zero-shot baselines (Netra-OCR, mengheang CRNN) & compare
+│   ├── 02_baseline_compare_colab.ipynb   # Zero-shot baselines (Netra-OCR: 50.92% CER) & compare
+│   ├── 03_crnn_bilstm_ctc_colab.ipynb    # Lean Sokkong — CRNN + BiLSTM + CTC (gold_only: 25.57% CER)
+│   ├── 04_trocr_khmer_colab.ipynb        # Un Tithnarin — TrOCR (ViT + XLM-RoBERTa decoder)
+│   ├── 05_parseq_khmer_colab.ipynb       # Lim Panha — PARSeq-style Transformer OCR
+│   ├── 06_paddleocr_khmer_colab.ipynb    # Leng Sokpunleu — PaddleOCR rec fine-tune (det=False)
+│   └── 07_netra_ocr_finetune_colab.ipynb # Won Sreymey — Netra-OCR beam=3 ablation & fine-tune starter
 ├── tests/test_pipeline.py                # Unit tests for normalization, metrics, and evaluation
 ├── data/                                 # Place downloaded class dataset here (gitignored)
 └── results/                              # Model prediction CSVs & evaluation JSONs

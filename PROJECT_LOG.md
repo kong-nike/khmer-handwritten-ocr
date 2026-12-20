@@ -46,10 +46,10 @@
 - [x] `notebooks/01_data_and_eval_colab.ipynb` — Auto-clones repo, unzips `khmer_hw_ocr_v1.0_gold.zip`, prepares `data/prepared`
 - [x] `notebooks/02_baseline_compare_colab.ipynb` — Ran real `netra-ocr` zero-shot baseline (**50.92% CER**)
 - [x] `notebooks/03_crnn_bilstm_ctc_colab.ipynb` — Ran `gold_only`: **25.57% CER** (vs. **50.92%** baseline, **-49.8% relative!**)
-- [ ] `notebooks/04_trocr_khmer_colab.ipynb` (Un Tithnarin)
-- [ ] `notebooks/05_parseq_khmer_colab.ipynb` (Lim Panha)
-- [ ] `notebooks/06_paddleocr_khmer_colab.ipynb` (Leng Sokpunleu)
-- [ ] Netra-OCR fine-tuning notebook (Won Sreymey)
+- [x] `notebooks/04_trocr_khmer_colab.ipynb` (Un Tithnarin) — Ready to run on Colab `T4 GPU`
+- [x] `notebooks/05_parseq_khmer_colab.ipynb` (Lim Panha) — Ready to run on Colab `T4 GPU`
+- [x] `notebooks/06_paddleocr_khmer_colab.ipynb` (Leng Sokpunleu) — Ready to run on Colab `T4 GPU`
+- [x] `notebooks/07_netra_ocr_finetune_colab.ipynb` (Won Sreymey) — Beam=3 ablation + fine-tune starter ready
 
 ---
 
