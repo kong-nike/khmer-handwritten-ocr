@@ -1,0 +1,72 @@
+# Project Progress Log — Khmer Handwritten OCR
+
+> **Last Updated:** 2026-12-20  
+> **GitHub Repo:** https://github.com/kong-nike/khmer-handwritten-ocr (`main`)  
+> **Colab Persistent Storage (5 TB Drive):** `/content/drive/MyDrive/CV_PROJECT_STORAGE/`  
+> **Submission Deadline:** **20 December 2026** | **Presentations:** G06–G10 (21 Dec) / G01–G05 (24 Dec)
+
+---
+
+## 1. Verified Dataset Snapshot (`khmer_hw_ocr_v1.0_gold.zip`)
+
+- **Source:** Google Drive shared folder `Gold-Dataset-KHW` (owner: `longhim99`)
+- **Columns:** `file_name, text, script, legibility, page_id, writer_id`
+- **Normalization:** Unicode NFC + `U+200B` removed + whitespace collapsed
+- **Train Charset Size:** `156` unique characters (`data/prepared/charset.txt`)
+
+| Split | Lines | Pages | Writers | Empty Labels | Rule |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| **`train`** | 1,606 | 363 | 36 | 0 | May add external data here **only** |
+| **`val`** | 194 | 53 | 6 | — | Untouched — validation & checkpoint selection only |
+| **`test`** | 217 | 51 | 6 | — | Untouched — final scoring **only** (same for all models) |
+| **Total** | **2,017** | **467** | **48** | — | |
+
+*(Note: Official `test` set has **215 Khmer lines, 2 mixed lines, and 0 pure-Latin lines**.)*
+
+---
+
+## 2. Experiment Scoreboard (217-Line Test Set, NFC Normalized)
+
+| Model | Training Data | Lines | CER (%) | WER (%) | Exact (%) | Khmer CER (%) | Latin CER (%) | Mixed CER (%) | Status |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| **Netra-OCR (zero-shot baseline)** | Printed Khmer (no fine-tune) | 217 | **50.92** | 155.88 | 1.38 | 50.81 | - | 62.86 | Done |
+| **CRNN + BiLSTM + CTC (`gold_only`)** | Gold `train` (1,606) | 217 | **25.57** | 92.49 | 4.15 | 25.57 | - | 25.71 | Done (ep 49, val 22.18%) |
+| **CRNN + BiLSTM + CTC (`gold_plus_ext`)** | Gold + Thareah + SoyVitou | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Ready to run |
+| **TrOCR** | Gold `train` + Thareah `train` | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
+| **PARSeq** | Gold `train` (+ ext / synth) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
+| **PaddleOCR (`rec` fine-tune)** | Gold `train` (+ ext) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
+| **Netra-OCR (fine-tuned)** | Gold `train` (+ ext) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
+
+---
+
+## 3. Notebooks & Code Status
+
+- [x] Shared pipeline (`src/text_utils.py`, `src/metrics.py`, `src/prepare_data.py`, `src/evaluate.py`, `src/compare_models.py`) — **8/8 unit tests passing**
+- [x] `demo/app.py` — Gradio UI scaffold (wire best model weights in `load_predictor()`)
+- [x] `notebooks/01_data_and_eval_colab.ipynb` — Auto-clones repo, unzips `khmer_hw_ocr_v1.0_gold.zip`, prepares `data/prepared`
+- [x] `notebooks/02_baseline_compare_colab.ipynb` — Ran real `netra-ocr` zero-shot baseline (**50.92% CER**)
+- [x] `notebooks/03_crnn_bilstm_ctc_colab.ipynb` — Ran `gold_only`: **25.57% CER** (vs. **50.92%** baseline, **-49.8% relative!**)
+- [ ] `notebooks/04_trocr_khmer_colab.ipynb` (Un Tithnarin)
+- [ ] `notebooks/05_parseq_khmer_colab.ipynb` (Lim Panha)
+- [ ] `notebooks/06_paddleocr_khmer_colab.ipynb` (Leng Sokpunleu)
+- [ ] Netra-OCR fine-tuning notebook (Won Sreymey)
+
+---
+
+## 4. Key Findings & Paper Notes
+
+- **Domain gap (baseline):** Zero-shot printed-Khmer `Netra-OCR` scores **50.92% CER** (only **1.38%** exact match, ~3/217 lines), proving fine-tuning on real handwritten Khmer is essential.
+- **CRNN+BiLSTM+CTC (`gold_only`):** Training from scratch on only the **1,606 Gold lines** cut CER in **half** (`50.92%` → **`25.57%`**, **-25.35 pts / 49.8% relative**), WER from `155.88%` → `92.49%`, and tripled exact match (`1.38%` → `4.15%`). Mixed CER dropped `62.86%` → `25.71%`. Best checkpoint at **epoch 49** (`val CER 22.18%`).
+- **Code-switching difficulty:** Mixed Khmer+Latin lines (**2 lines**) score **62.86% CER** (`242.86%` WER, `0.00%` exact) vs. **50.81% CER** (`154.69%` WER, `1.40%` exact) on pure Khmer lines (**215 lines**). Because there are only 2 mixed lines, treat that percentage with caution in the paper.
+- **Dataset nuance:** `test/metadata.csv` has **215 Khmer, 2 mixed, and 0 pure-Latin lines** (`Latin CER = -`). Also includes a `legibility` column (e.g., `partly unclear`) useful for error analysis.
+- **Evaluation hygiene:** All predictions and labels are NFC-normalized with `U+200B` removed before CER/WER calculation.
+
+---
+
+## 5. Next Actions
+
+1. Run `notebooks/03_crnn_bilstm_ctc_colab.ipynb` on Colab `T4 GPU` with `USE_EXTERNAL_DATA = False` → record `gold_only` CER.
+2. Re-run `notebooks/03_crnn_bilstm_ctc_colab.ipynb` with `USE_EXTERNAL_DATA = True` → record `gold_plus_ext` ablation CER.
+3. Build and run remaining team notebooks (`TrOCR`, `PARSeq`, `PaddleOCR`, `Netra-OCR` fine-tune).
+4. Wire the best checkpoint into `demo/app.py`.
+5. Finalize submission deliverables: ACET paper (4–6 pages), PDF slides (15 min + 5 min Q&A), best model weights link, and 217-line predictions CSV.

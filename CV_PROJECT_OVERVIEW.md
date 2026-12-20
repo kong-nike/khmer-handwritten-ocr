@@ -162,6 +162,7 @@ print(len(train), train[0]["text"])
 
 | Model | Lines | CER (%) | WER (%) | Exact (%) | Khmer CER (%) | Latin CER (%) | Mixed CER (%) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CRNN+BiLSTM+CTC (`gold_only`)** | 217 | **25.57** | 92.49 | 4.15 | 25.57 | - | 25.71 |
 | **Netra-OCR (zero-shot baseline)** | 217 | **50.92** | 155.88 | 1.38 | 50.81 | - | 62.86 |
 
 - **Baseline (Zero-shot):** Run an existing Khmer OCR model without fine-tuning (e.g., **Netra-OCR**, trained on printed Khmer) on the 217-line test set and report its score.
