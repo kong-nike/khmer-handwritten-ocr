@@ -31,7 +31,7 @@
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | **Netra-OCR (zero-shot baseline)** | Printed Khmer (no fine-tune) | 217 | **50.92** | 155.88 | 1.38 | 50.81 | - | 62.86 | Done |
 | **CRNN + BiLSTM + CTC (`gold_only`)** | Gold `train` (1,606) | 217 | **25.57** | 92.49 | 4.15 | 25.57 | - | 25.71 | Done (ep 49, val 22.18%) |
-| **CRNN + BiLSTM + CTC (`gold_plus_ext`)** | Gold + Thareah + SoyVitou | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Ready to run |
+| **CRNN + BiLSTM + CTC (`gold_plus_ext`)** | Gold + Thareah + SoyVitou | 217 | **17.49** | 84.78 | 9.68 | 17.42 | - | 24.29 | Done (ep 49, val 16.11%) |
 | **TrOCR** | Gold `train` + Thareah `train` | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
 | **PARSeq** | Gold `train` (+ ext / synth) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
 | **PaddleOCR (`rec` fine-tune)** | Gold `train` (+ ext) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
@@ -45,7 +45,7 @@
 - [x] `demo/app.py` — Gradio UI scaffold (wire best model weights in `load_predictor()`)
 - [x] `notebooks/01_data_and_eval_colab.ipynb` — Auto-clones repo, unzips `khmer_hw_ocr_v1.0_gold.zip`, prepares `data/prepared`
 - [x] `notebooks/02_baseline_compare_colab.ipynb` — Ran real `netra-ocr` zero-shot baseline (**50.92% CER**)
-- [x] `notebooks/03_crnn_bilstm_ctc_colab.ipynb` — Ran `gold_only`: **25.57% CER** (vs. **50.92%** baseline, **-49.8% relative!**)
+- [x] `notebooks/03_crnn_bilstm_ctc_colab.ipynb` — Ran `gold_only` (**25.57% CER**) and `gold_plus_ext` (**17.49% CER**, **-65.7% relative vs. baseline!**)
 - [x] `notebooks/04_trocr_khmer_colab.ipynb` (Un Tithnarin) — Ready to run on Colab `T4 GPU`
 - [x] `notebooks/05_parseq_khmer_colab.ipynb` (Lim Panha) — Ready to run on Colab `T4 GPU`
 - [x] `notebooks/06_paddleocr_khmer_colab.ipynb` (Leng Sokpunleu) — Ready to run on Colab `T4 GPU`
@@ -56,7 +56,8 @@
 ## 4. Key Findings & Paper Notes
 
 - **Domain gap (baseline):** Zero-shot printed-Khmer `Netra-OCR` scores **50.92% CER** (only **1.38%** exact match, ~3/217 lines), proving fine-tuning on real handwritten Khmer is essential.
-- **CRNN+BiLSTM+CTC (`gold_only`):** Training from scratch on only the **1,606 Gold lines** cut CER in **half** (`50.92%` → **`25.57%`**, **-25.35 pts / 49.8% relative**), WER from `155.88%` → `92.49%`, and tripled exact match (`1.38%` → `4.15%`). Mixed CER dropped `62.86%` → `25.71%`. Best checkpoint at **epoch 49** (`val CER 22.18%`).
+- **CRNN+BiLSTM+CTC (`gold_only`):** Training from scratch on only the **1,606 Gold lines** cut CER in **half** (`50.92%` → **`25.57%`**, **-25.35 pts / 49.8% relative**), WER from `155.88%` → `92.49%`, and tripled exact match (`1.38%` → `4.15%`). Best checkpoint at **epoch 49** (`val CER 22.18%`).
+- **CRNN+BiLSTM+CTC (`gold_plus_ext`):** Adding `Thareah/khmer-handwriting` (`train`) + `SoyVitou 4.2k` (90% `train`) cut CER a further **-8.08 pts** (`25.57%` → **`17.49%`**, **-31.6% relative**) and more than doubled exact match (`4.15%` → **`9.68%`**). Overall vs. zero-shot `Netra-OCR` baseline (`50.92%`), that is **-33.43 pts (65.7% relative CER reduction)** and **7× exact match** (`1.38%` → `9.68%`). Best checkpoint at **epoch 49** (`val CER 16.11%`).
 - **Code-switching difficulty:** Mixed Khmer+Latin lines (**2 lines**) score **62.86% CER** (`242.86%` WER, `0.00%` exact) vs. **50.81% CER** (`154.69%` WER, `1.40%` exact) on pure Khmer lines (**215 lines**). Because there are only 2 mixed lines, treat that percentage with caution in the paper.
 - **Dataset nuance:** `test/metadata.csv` has **215 Khmer, 2 mixed, and 0 pure-Latin lines** (`Latin CER = -`). Also includes a `legibility` column (e.g., `partly unclear`) useful for error analysis.
 - **Evaluation hygiene:** All predictions and labels are NFC-normalized with `U+200B` removed before CER/WER calculation.

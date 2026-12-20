@@ -162,6 +162,7 @@ print(len(train), train[0]["text"])
 
 | Model | Lines | CER (%) | WER (%) | Exact (%) | Khmer CER (%) | Latin CER (%) | Mixed CER (%) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CRNN+BiLSTM+CTC (`gold_plus_ext`)** | 217 | **17.49** | 84.78 | 9.68 | 17.42 | - | 24.29 |
 | **CRNN+BiLSTM+CTC (`gold_only`)** | 217 | **25.57** | 92.49 | 4.15 | 25.57 | - | 25.71 |
 | **Netra-OCR (zero-shot baseline)** | 217 | **50.92** | 155.88 | 1.38 | 50.81 | - | 62.86 |
 
