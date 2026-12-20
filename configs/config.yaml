@@ -1,0 +1,49 @@
+# Central configuration for the Khmer Handwritten Text Recognition (OCR) project.
+# Adjust paths when running locally vs. on Google Colab / Kaggle.
+
+project:
+  name: "khmer-handwritten-ocr"
+  title: "A Comparative Study of Deep Learning Architectures for Line-Level Bilingual Khmer-Latin Handwritten Text Recognition"
+
+# Expected class dataset counts (official split from instructors)
+dataset:
+  root_dir: "data/class_dataset"
+  expected_counts:
+    train: 1606
+    val: 194
+    test: 217
+  # Column names accepted when reading CSV/JSONL manifests
+  id_col: "line_id"
+  image_col: "image_path"
+  text_col: "text"
+  script_col: "script"
+
+# Normalization rules applied consistently before training and evaluation
+normalization:
+  unicode_form: "NFC"
+  remove_zero_width_space: true
+  collapse_whitespace: true
+  strip: true
+
+# External public datasets (ONLY ever merged into train, NEVER val/test)
+external_datasets:
+  output_dir: "data/prepared"
+  thareah_name: "Thareah/khmer-handwriting"
+  soyvitou_name: "SoyVitou/khmer-handwritten-dataset-4.2k"
+  soyvitou_seed: 42
+
+# Evaluation output directory
+evaluation:
+  results_dir: "results"
+  max_error_examples: 15
+
+# Persistent Google Drive storage for Colab (5 TB Drive)
+# Checkpoints, trained weights, predictions CSVs, and eval JSONs go here
+# so nothing is lost when a Colab session disconnects.
+storage:
+  drive_root: "/content/drive/MyDrive/CV_PROJECT_STORAGE"
+  models_dir: "/content/drive/MyDrive/CV_PROJECT_STORAGE/models"
+  results_dir: "/content/drive/MyDrive/CV_PROJECT_STORAGE/results"
+  data_cache_dir: "/content/drive/MyDrive/CV_PROJECT_STORAGE/data_cache"
+  local_gold_extract: "/content/gold_data"
+

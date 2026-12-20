@@ -1,0 +1,31 @@
+# Data & weights (do not commit large files or private dataset images)
+data/*
+!data/.gitkeep
+checkpoints/
+weights/
+models_out/
+outputs/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+
+# Results (uncomment if you want to commit your final test predictions CSV)
+results/*
+!results/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,125 @@
+# A Comparative Study of Deep Learning Architectures for Line-Level Bilingual Khmer–Latin Handwritten Text Recognition
+
+Computer Vision Final Project — **CADT, School of Digital Engineering**
+
+## Team & Models
+
+| Member | Student ID | Role | Model / Approach |
+| :--- | :--- | :--- | :--- |
+| Lim Panha | `IDTB100344` | Team Leader | PARSeq (Permuted Autoregressive Sequence) |
+| Lean Sokkong | `IDTB100317` | Team Member | Khmer-Handwritten-OCR (CRNN + BiLSTM + CTC) |
+| Un Tithnarin | `IDTB100270` | Team Member | TrOCR (fine-tuned with `Thareah/khmer-handwriting`) |
+| Leng Sokpunleu | `IDTB100315` | Team Member | PaddleOCR (recognition fine-tune) |
+| Won Sreymey | `IDTB100155` | Team Member | Netra-OCR (zero-shot baseline + fine-tune) |
+
+See [CV_PROJECT_OVERVIEW.md](CV_PROJECT_OVERVIEW.md) for full assignment details, dataset resources, deadlines, and grading rubric.
+
+---
+
+## Repository Structure
+
+```text
+├── configs/config.yaml                   # Central paths & normalization rules
+├── src/
+│   ├── text_utils.py                     # Unicode NFC normalization, U+200B removal, script tagging
+│   ├── metrics.py                        # Exact CER/WER (overall + Khmer/Latin/mixed breakdown)
+│   ├── prepare_data.py                   # Validates class splits & merges optional HF data into train only
+│   ├── evaluate.py                       # Unified CLI evaluator for any model's predictions CSV
+│   └── compare_models.py                 # Generates comparison table (CSV/MD) & bar chart
+├── demo/app.py                           # Gradio demo app (upload line image -> recognized text)
+├── notebooks/
+│   ├── 01_data_and_eval_colab.ipynb      # Shared Drive zip prep, eval, compare & demo (Colab)
+│   └── 02_baseline_compare_colab.ipynb   # Zero-shot baselines (Netra-OCR, mengheang CRNN) & compare
+├── tests/test_pipeline.py                # Unit tests for normalization, metrics, and evaluation
+├── data/                                 # Place downloaded class dataset here (gitignored)
+└── results/                              # Model prediction CSVs & evaluation JSONs
+```
+
+---
+
+## Quick Start
+
+### 1. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Prepare & Validate the Class Dataset
+Use the shared **`khmer_hw_ocr_v1.0_gold.zip`** from Google Drive (`Gold-Dataset-KHW`). Expected official split:
+- `train`: **1,606 lines** (363 pages, 36 writers)
+- `val`: **194 lines** (53 pages, 6 writers)
+- `test`: **217 lines** (51 pages, 6 writers) — **NEVER train or tune on this split!**
+
+On Google Colab, open `notebooks/01_data_and_eval_colab.ipynb` to unzip `khmer_hw_ocr_v1.0_gold.zip` to `/content/gold_data`, prepare manifests, and run `notebooks/02_baseline_compare_colab.ipynb` to benchmark zero-shot baselines (`Netra-OCR`, optional `mengheang/khmer-handwritten-ocr`).
+
+```bash
+python -m src.prepare_data \
+  --train-csv data/class/train.csv \
+  --val-csv data/class/val.csv \
+  --test-csv data/class/test.csv \
+  --out-dir data/prepared \
+  --drop-empty-train
+```
+
+To optionally append public Khmer handwriting datasets **into `train` only**:
+```bash
+python -m src.prepare_data \
+  --train-csv data/class/train.csv \
+  --val-csv data/class/val.csv \
+  --test-csv data/class/test.csv \
+  --out-dir data/prepared_with_ext \
+  --drop-empty-train \
+  --add-thareah \
+  --add-soyvitou
+```
+
+### 3. Evaluate Any Model on the 217-Line Test Set
+Every team member exports their model's predictions as a CSV with columns `line_id,predicted_text` (or `line ID,predicted text`), then runs:
+```bash
+python -m src.evaluate \
+  --gt data/prepared/test.csv \
+  --pred results/<model>_preds.csv \
+  --model-name "<Readable Model Name>"
+```
+This automatically applies **Unicode NFC normalization** (and removes `U+200B`) to both references and predictions before computing **CER (main metric)**, **WER**, exact match, per-script CER (`khmer`, `latin`, `mixed`), and top error examples.
+
+### 4. Compare All Team Models
+```bash
+python -m src.compare_models --results-dir results --out-dir results/comparison
+```
+Outputs `model_comparison.csv`, `model_comparison.md`, and `model_comparison.png`.
+
+### 5. Run the Demo App
+Wire your best trained model inside `load_predictor()` in `demo/app.py`, then run:
+```bash
+python demo/app.py
+```
+
+### 6. Run Pipeline Tests
+```bash
+python -m unittest discover -s tests -v
+```
+
+---
+
+## Google Drive Storage Layout (Colab)
+
+All large model weights, checkpoints, predictions CSVs, and evaluation reports are saved persistently to Google Drive (leaving fast unzip/reads on `/content/gold_data`):
+
+```text
+/content/drive/MyDrive/CV_PROJECT_STORAGE/
+├── models/                  # Trained weights & checkpoints per member
+│   ├── netra_ocr/
+│   ├── crnn_bilstm_ctc/
+│   ├── trocr/
+│   ├── parseq/
+│   └── paddleocr/
+├── results/                 # *_preds.csv, *_eval.json, and comparison charts
+└── data_cache/              # Prepared manifests / optional external HF cache
+```
+
+## Important Rules
+- **Keep the 217-line test set untouched** across all models and experiments.
+- **External datasets go into `train` only** (never `val` or `test`).
+- **Normalize to Unicode NFC** and strip `U+200B` before training and scoring.
+- **Document exact data counts & cleaning steps** in the final 4–6 page ACET paper.

@@ -1,0 +1,19 @@
+# Core pipeline dependencies
+numpy>=1.24.0
+pandas>=2.0.0
+Pillow>=10.0.0
+PyYAML>=6.0
+jiwer>=3.0.0
+matplotlib>=3.7.0
+tqdm>=4.66.0
+
+# Dataset loading (optional external Khmer datasets on Hugging Face)
+datasets>=2.18.0
+huggingface-hub>=0.22.0
+
+# Demo app
+gradio>=4.20.0
+
+# Note: For model training/inference on Colab/Kaggle GPU, also install the
+# framework for your assigned model (e.g., torch, torchvision, transformers,
+# paddlepaddle-gpu, paddleocr, strhub/parseq).
