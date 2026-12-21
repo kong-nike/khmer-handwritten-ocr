@@ -1,237 +1,277 @@
+% IMPORTANT: compile with XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX).
+% pdfLaTeX cannot typeset Khmer script, so the Khmer examples in Table 5 only appear with XeLaTeX.
+% The Khmer font is found automatically in this order:
+%   1) fonts/NotoSansKhmer-Regular.ttf uploaded to the project (recommended; free from Google Fonts)
+%   2) an installed "Noto Serif Khmer", "Noto Sans Khmer", "Khmer OS Siemreap" or "Khmer OS" font
 \documentclass[11pt,a4paper]{article}
 
 \usepackage{acet}
-\usepackage{times}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{TeX Gyre Termes}
+  \IfFileExists{fonts/NotoSansKhmer-Regular.ttf}{%
+    \newfontfamily\khmerfont[Script=Khmer,Path=./fonts/]{NotoSansKhmer-Regular.ttf}}{%
+  \IfFontExistsTF{Noto Serif Khmer}{\newfontfamily\khmerfont[Script=Khmer]{Noto Serif Khmer}}{%
+  \IfFontExistsTF{Noto Sans Khmer}{\newfontfamily\khmerfont[Script=Khmer]{Noto Sans Khmer}}{%
+  \IfFontExistsTF{Khmer OS Siemreap}{\newfontfamily\khmerfont[Script=Khmer]{Khmer OS Siemreap}}{%
+  \IfFontExistsTF{Khmer OS}{\newfontfamily\khmerfont[Script=Khmer]{Khmer OS}}{%
+    \PackageWarning{paper}{No Khmer font found: upload fonts/NotoSansKhmer-Regular.ttf}%
+    \newcommand{\khmerfont}{}}}}}}
+  \newcommand{\kh}[1]{{\khmerfont #1}}
+\else
+  \usepackage{times}
+  \newcommand{\kh}[1]{[Khmer]}
+\fi
 \usepackage{latexsym}
-\usepackage{url}
+\usepackage{array}
+\usepackage[hyphens]{url}
 \usepackage{color,graphicx}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{booktabs}
-\usepackage{array}
 
 \title{A Comparative Study of Deep Learning Architectures for Line-Level Bilingual Khmer--Latin Handwritten Text Recognition}
 
 \author{Lim Panha\affilA \and Lean Sokkong\affilA \and Un Tithnarin\affilA \and Leng Sokpunleu\affilA \and Won Sreymey\affilA\\
-\affilA Dept.\ Computer Science, Institute of Digital Technology (IDT), CADT, Phnom Penh, Cambodia\\
-{\tt \{panha.lim, sokkong.lean, tithnarin.un, sokpunleu.leng, sreymey.won\}@student.cadt.edu.kh}}
+{\normalsize \affilA Dept. Computer Science, Institute of Digital Technology (IDT),}\\
+{\normalsize CADT, Phnom Penh, Cambodia} \\
+{\tt sokkong.lean@student.cadt.edu.kh}}
 
 \summary{
-Handwritten text recognition for Khmer remains a challenging low-resource computer vision problem due to complex multi-level character stacking, diverse individual writing styles, limited publicly annotated line-level data, and frequent mixing of Khmer and Latin words within real student notes. In this paper, we present a systematic comparative study of five neural network architectures evaluated under a single, strictly controlled protocol on a newly constructed class-collected handwritten dataset. Our evaluation covers a printed-Khmer baseline model without fine-tuning, a fine-tuned Khmer recognition model, a convolutional recurrent neural network trained with connectionist temporal classification loss, a permuted autoregressive sequence transformer, a lightweight recognition network from an open-source document toolkit, and a Khmer-pretrained vision encoder--decoder transformer. All models are evaluated on the exact same held-out test split of 217 writer-disjoint lines after consistent Unicode normalization and zero-width space removal. Experimental results demonstrate a substantial domain gap between printed and handwritten Khmer, with the zero-shot baseline recording a character error rate of 50.92 percent. Fine-tuning with additional public handwritten training data reduces character error rate substantially across architectures, with the Khmer-pretrained transformer achieving the strongest overall performance at 11.89 percent character error rate and 27.19 percent exact-line accuracy. An ablation study further confirms that augmenting the training set with public handwritten corpora consistently improves generalization without modifying the validation or test splits.
+Khmer is a low-resource script for handwritten text recognition (HTR): characters stack on several levels, annotated line images are scarce, and student notes often mix Khmer and Latin words. We compare five architectures on a newly collected class dataset under one protocol: Netra-OCR, a printed-Khmer recognizer evaluated zero-shot and after fine-tuning; a convolutional recurrent neural network with connectionist temporal classification (CRNN+CTC); a permuted autoregressive sequence model (PARSeq); a PaddleOCR recognizer; and a Khmer-pretrained TrOCR encoder--decoder. The models were trained on 1,606 class lines plus 6,092 public handwritten samples, selected on a 194-line validation set, and scored once on a writer-disjoint 217-line test set after Unicode NFC normalization. The zero-shot baseline reached a character error rate (CER) of 50.92\%. Every trained model improved on it, and TrOCR-Khmer performed best with 11.89\% CER and 27.19\% exact-line accuracy, followed by fine-tuned Netra-OCR (17.07\%) and CRNN+CTC (17.49\%). Adding the public data reduced CER by 8.08 points for CRNN+CTC but by only 0.79 points for TrOCR-Khmer. Most models were trained once, and initialization differs together with architecture, so small gaps between models and the separate effects of pretraining and architecture remain open questions.
 }
 
 \begin{document}
 \maketitle
+\sloppy
 
 \medskip
-\noindent{\bf\textit{Keywords:}} \textit{Khmer Handwritten Text Recognition, Optical Character Recognition, Deep Learning, Vision Encoder--Decoder Transformer, Low-Resource Languages}
+\noindent{\bf\textit{Keywords:}} \textit{Khmer Handwritten Text Recognition, Optical Character Recognition, Low-Resource Languages, Vision Encoder--Decoder Transformer, Transfer Learning}
 
 \section{Introduction}
 
-Handwritten text recognition (HTR) plays an important role in digitizing educational notes, administrative records, and personal documents, yet it remains substantially more difficult than printed optical character recognition (OCR). Over the past decade, deep learning methods have driven rapid progress in line-level recognition for high-resource scripts such as Latin and Chinese \cite{shi2016crnn, li2023trocr, bautista2022parseq}. However, low-resource abugida scripts such as Khmer have received considerably less critical attention, particularly for unconstrained everyday handwriting.
+Handwritten text recognition (HTR) gives digital access to notes, records, and personal documents, yet it remains considerably harder than optical character recognition (OCR) of printed text. Deep learning has driven rapid progress in line-level recognition for high-resource scripts such as Latin and Chinese \cite{shi2016crnn,li2023trocr,bautista2022parseq}, but Khmer, the official language of Cambodia, has received far less attention, particularly for unconstrained everyday handwriting.
 
-Khmer poses several distinctive recognition challenges. Base consonants combine with subscript consonants (\emph{coeng}), dependent vowels, and diacritics positioned above, below, before, and after the base character. In natural handwriting, writers frequently compress stacked glyphs, connect adjacent strokes, vary slant and line spacing, and mix Khmer prose with English or Latin technical terms. Consequently, OCR models trained solely on clean printed Khmer documents suffer severe degradation when applied directly to handwritten pages.
+Khmer-specific properties complicate the task. Base consonants combine with subscript consonants (\emph{coeng}), dependent vowels, and diacritics placed above, below, before, or after the base character. Writers compress these stacks, join strokes, and vary slant and spacing, and students frequently mix Khmer prose with English terms. Models trained only on printed Khmer therefore degrade sharply on handwriting. However, to our knowledge, no study has compared different model families on one writer-disjoint Khmer handwriting benchmark with consistent normalization, and it is unclear how much architecture, pretraining, and additional public data each contribute when the class dataset is small.
 
-What remains unclear in current Khmer OCR practice is how distinct deep learning model families compare under an identical, writer-disjoint handwritten benchmark when evaluated with consistent Unicode normalization. Moreover, because newly collected student datasets are often small, practical guidance is needed on the relative impact of (i) architecture choice, (ii) Khmer-specific pretraining, and (iii) augmenting the training set with public handwritten corpora while keeping evaluation splits untouched.
-
-The aim of this study is to benchmark five representative neural architectures for line-level Khmer--Latin handwritten text recognition: a convolutional recurrent neural network (CRNN) with bidirectional long short-term memory (BiLSTM) and connectionist temporal classification (CTC) loss, a Khmer-pretrained TrOCR encoder--decoder transformer, a permuted autoregressive sequence (PARSeq) transformer, a PaddleOCR recognition model, and Netra-OCR evaluated both zero-shot (baseline) and after fine-tuning. All experiments share a unified evaluation pipeline on the same 217-line held-out test set.
-
-The main contributions of this paper are threefold:
-\begin{enumerate}
-    \item We report a fair, reproducible comparative benchmark of five deep learning OCR architectures on the official writer-disjoint \texttt{khmer\_hw\_ocr\_v1.0\_gold} test split under standardized Unicode NFC normalization.
-    \item We quantify the benefit of adding public Khmer handwritten datasets (\texttt{Thareah/khmer-handwriting} and \texttt{SoyVitou/khmer-handwritten-dataset-4.2k}) strictly to the training split through controlled \texttt{gold\_only} versus \texttt{gold\_plus\_ext} ablations.
-    \item We document practical implementation findings---including input aspect-ratio handling for pretrained TrOCR checkpoints and decoding/validation details for Netra-OCR---and release our reproducible pipeline and interactive Gradio demonstration.\footnote{\url{https://github.com/kong-nike/khmer-handwritten-ocr}}
-\end{enumerate}
-
-The remainder of this paper is organized as follows. Section~\ref{sec:lit} reviews related work in scene and handwritten OCR and Khmer-specific resources. Section~\ref{sec:data} describes the class dataset, external training corpora, and preprocessing rules. Section~\ref{sec:method} outlines the five architectures and evaluation protocol. Section~\ref{sec:results} presents the experimental results and ablations. Section~\ref{sec:discussion} discusses key findings, error patterns, and limitations, and Section~\ref{sec:conclusion} concludes the study.
-
-\section{Literature Review}
-\label{sec:lit}
-
-\subsection{General Line-Level Text Recognition}
-
-A large body of literature has established three dominant paradigms for image-to-sequence text recognition. First, Shi \emph{et al.} \cite{shi2016crnn} introduced the CRNN architecture, combining convolutional feature extraction, bidirectional recurrent layers, and CTC alignment loss to recognize variable-length text lines without character segmentation. CRNN-based pipelines remain lightweight, data-efficient, and strong baselines in low-resource settings. Similarly, industrial OCR toolkits such as PaddleOCR \cite{li2022ppocrv3} employ compact convolutional backbones (e.g., MobileNetV1Enhance) coupled with sequence encoders and CTC heads to achieve fast deployment.
-
-Second, encoder--decoder transformers have become increasingly influential in HTR. Li \emph{et al.} \cite{li2023trocr} proposed TrOCR, pairing a pretrained Vision Transformer (ViT) image encoder with an autoregressive language-model decoder. Pretraining both modalities significantly improves robustness to cursive distortion and irregular spacing compared with recurrent models trained from scratch. Third, Bautista and Atienza \cite{bautista2022parseq} introduced PARSeq, which trains a transformer decoder with permuted autoregressive masking so that the model captures bidirectional contextual dependencies while supporting iterative refinement decoding.
-
-\subsection{Khmer OCR Datasets and Models}
-
-Previous research on Khmer text recognition has focused primarily on printed documents and historical palm-leaf manuscripts. The SleukRith dataset \cite{valy2017sleukrith} provides annotated palm-leaf manuscript pages at character, word, and line levels, though its historical script style differs markedly from modern notebook handwriting. For printed Khmer, Em \emph{et al.} \cite{em2024word} released large-scale word recognition and synthetic page detection datasets that have been widely used for pretraining.
-
-More recently, several community initiatives have released modern handwritten Khmer resources and models. The \texttt{Thareah/khmer-handwriting} corpus\footnote{\url{https://huggingface.co/datasets/Thareah/khmer-handwriting}} offers 2,891 grayscale handwritten lines split by page with NFC-normalized labels. The \texttt{SoyVitou/khmer-handwritten-dataset-4.2k} dataset\footnote{\url{https://huggingface.co/datasets/SoyVitou/khmer-handwritten-dataset-4.2k}} contains 4,202 handwritten characters, words, and short lines, including English and numeric samples. On the modeling side, \texttt{mengheang/khmer-handwritten-ocr}\footnote{\url{https://huggingface.co/mengheang/khmer-handwritten-ocr}} trains a CRNN+CTC recognizer via synthetic pretraining followed by real-handwriting fine-tuning, reporting 11.6\% CER on the SoyVitou dataset. Netra-OCR\footnote{\url{https://github.com/netra-ai-lab/Netra-OCR}} provides an open-source Squeeze-and-Excitation Transformer OCR system optimized for printed Khmer and English documents, while \texttt{kcsheang/khmerclipper-trocr-khmer}\footnote{\url{https://huggingface.co/kcsheang/khmerclipper-trocr-khmer}} provides a Khmer-pretrained TrOCR checkpoint with native Khmer tokenization.
-
-Collectively, these studies highlight the growing availability of Khmer OCR tools, yet direct cross-architecture comparisons on a single writer-disjoint student handwriting benchmark remain scarce. Our work addresses this gap directly.
-
-\section{Dataset and Preprocessing}
-\label{sec:data}
-
-\subsection{Official Class Dataset}
-
-The primary benchmark used in this study is \texttt{khmer\_hw\_ocr\_v1.0\_gold}, a class-collected modern Khmer handwritten dataset constructed in two phases: students photographed handwritten pages of their own notes, and each page was independently annotated by two annotators in Label Studio\footnote{\url{https://label-cv.anarn.dev}} with instructor adjudication of disagreements. Each cropped text line is accompanied by its transcription, script tag (\texttt{khmer}, \texttt{latin}, or \texttt{mixed}), legibility note, page identifier, and writer identifier.
-
-Table~\ref{tab:splits} summarizes the fixed official split. Crucially, the split is writer-disjoint, with zero writer overlap across \texttt{train}, \texttt{val}, and \texttt{test}. The 217-line test split comprises 215 Khmer-only lines, 2 mixed Khmer--Latin lines, and 0 pure-Latin lines. All models used this exact test split exclusively for final scoring; no training or checkpoint selection was performed on it.
-
-\begin{table}[ht]
-\caption{Official Class Dataset Split (\texttt{khmer\_hw\_ocr\_v1.0\_gold})}
-\label{tab:splits}
-\centering
-\begin{tabular}{lrrr} \hline\hline
-Split & Lines & Pages & Writers \\ \hline
-\texttt{train} & 1,606 & 363 & 36 \\
-\texttt{val} & 194 & 53 & 6 \\
-\texttt{test} (untouched) & 217 & 51 & 6 \\ \hline
-Total & 2,017 & 467 & 48 \\ \hline\hline
-\end{tabular}
-\end{table}
-
-\subsection{External Training Corpora}
-
-Because 1,606 training lines constitute a relatively small dataset for deep neural recognizers, we followed instructor guidelines permitting public handwritten datasets to be appended strictly to the \texttt{train} split. Specifically, our \texttt{gold\_plus\_ext} training configuration combines:
+To address this gap, this paper makes the following contributions:
 \begin{itemize}
-    \item \texttt{khmer\_hw\_ocr\_v1.0\_gold} (\texttt{train}): 1,606 lines.
-    \item \texttt{Thareah/khmer-handwriting} (\texttt{train} split only): 2,311 grayscale line images.
-    \item \texttt{SoyVitou/khmer-handwritten-dataset-4.2k} (fixed 90\% random split, seed 42): 3,781 images (one empty label removed).
+    \item We compare five recognition architectures, covering recurrent, encoder--decoder, and permutation-based sequence models, on the official writer-disjoint \path{khmer_hw_ocr_v1.0_gold} test split with identical normalization and scoring.
+    \item We apply one data-hygiene procedure to all training and evaluation text: Unicode normalization, removal of invisible characters and empty labels, and exclusion of duplicate public mirrors.
+    \item We measure the effect of public handwritten corpora \cite{thareah_ds,soyvitou_ds} added to the training split only, for a model trained from scratch and a pretrained model.
+    \item We analyse training dynamics and typical errors, and release a configuration-driven pipeline and demonstration\footnote{\url{https://github.com/kong-nike/khmer-handwritten-ocr}} for future Khmer HTR work.
 \end{itemize}
-In total, \texttt{gold\_plus\_ext} contains 7,698 training lines (with a 190-character training vocabulary, compared with 156 unique characters in \texttt{gold\_only}). Its validation and test splits remain identically the 194-line and 217-line class splits. Duplicate cleaned mirrors such as \texttt{tozenz/khmer-handwriting-data} were excluded to prevent double-counting source images.
 
-\subsection{Unicode Normalization and Data Hygiene}
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:method} describes the methodology. Section~\ref{sec:results} presents the results and discussion. Section~\ref{sec:limits} discusses limitations and future work, and Section~\ref{sec:conclusion} concludes.
 
-Khmer Unicode permits visually identical sequences to be encoded in multiple orders, and annotations frequently contain invisible zero-width spaces (\texttt{U+200B}). To guarantee consistent character targets and fair scoring, every transcription and every model prediction was normalized by: (1) removing zero-width spaces (\texttt{U+200B}) and byte-order marks (\texttt{U+FEFF}), (2) applying Unicode Normalization Form C (NFC), and (3) collapsing repeated whitespace and stripping leading/trailing spaces. Image loading applied EXIF orientation correction to prevent rotated phone captures from corrupting aspect ratios.
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Line-Level Text Recognition}
+
+Line-level recognition has progressed through three main families. The CRNN of Shi \emph{et al.} \cite{shi2016crnn} combines convolutional features, bidirectional long short-term memory (BiLSTM) layers, and the CTC loss, which aligns variable-length outputs without character segmentation; PaddleOCR \cite{du2021ppocrv2,li2022ppocrv3} follows the same CTC design with compact backbones. TrOCR \cite{li2023trocr} pairs a pretrained Vision Transformer (ViT) encoder with an autoregressive text decoder and shows that large-scale pretraining improves robustness to handwriting variation. PARSeq \cite{bautista2022parseq} trains its decoder with permuted attention masks, so that it learns bidirectional context and can refine its own output iteratively.
+
+\subsection{Khmer OCR Resources}
+
+Previous Khmer recognition work has focused on printed text and historical manuscripts. The SleukRith set \cite{valy2017sleukrith} annotates palm-leaf pages at character, word, and line levels, but its script differs markedly from modern notebooks, and Em \emph{et al.} \cite{em2024word} studied word spotting on printed documents. For modern handwriting, \path{Thareah/khmer-handwriting} \cite{thareah_ds} provides 2,891 lines and \path{SoyVitou/khmer-handwritten-dataset-4.2k} \cite{soyvitou_ds} provides 4,202 characters, words, and short lines. A community CRNN\footnote{\url{https://huggingface.co/mengheang/khmer-handwritten-ocr}} trained with synthetic pretraining reports 11.6\% CER on the SoyVitou data. These results were obtained on different data and protocols, so they cannot be compared directly.
+
+\subsection{Choice of Models}
+
+Five models were chosen to span the families above and the course requirement of one model per team member. Netra-OCR\footnote{\url{https://github.com/netra-ai-lab/Netra-OCR}}, an open transformer-based OCR system for printed Khmer and English, serves as the zero-shot baseline and is also fine-tuned. CRNN+CTC represents a lightweight model trained from scratch, and PaddleOCR represents an industrial CTC toolkit. For TrOCR, the English \path{microsoft/trocr-base-handwritten} checkpoint gave 66.19\% CER in an exploratory run, which we attribute to its English tokenizer, so we used the Khmer-pretrained \path{kcsheang/khmerclipper-trocr-khmer} checkpoint\footnote{\url{https://huggingface.co/kcsheang/khmerclipper-trocr-khmer}} instead. PARSeq represents permutation-based decoding and starts from its official pretrained weights.
 
 \section{Methodology}
 \label{sec:method}
 
-We implemented a shared data-preparation, evaluation, and comparison pipeline (\texttt{src/prepare\_data.py}, \texttt{src/evaluate.py}, and \texttt{src/compare\_models.py}) so that every model outputs a standardized \texttt{line\_id,predicted\_text} CSV file evaluated by the same script. All five architectures evaluated are deep neural networks representing distinct sequence-modeling families:
+\subsection{Experimental Pipeline}
 
-\subsection{Zero-Shot Baseline and Fine-Tuned Netra-OCR}
+The experiment followed a two-stage pipeline: a preprocessing stage that normalized all text and assembled the training data, and a training stage in which each model was trained and its checkpoint selected on the validation set. A shared evaluation script then scored every model from a \path{line_id,predicted_text} file on the same test lines, which supports a consistent comparison across models.
 
-As the required zero-shot baseline, we evaluated the official \texttt{netra-ocr} package without any training on the 217-line test set. For fine-tuning, Netra-OCR was adapted on \texttt{gold\_plus\_ext} for up to 15 epochs with early stopping (stopping at epoch 14; best checkpoint at epoch 11 selected on Netra's internal 5\% training holdout rather than the official 194-line validation set). The fine-tuned PyTorch checkpoint was exported to ONNX format (\texttt{recognition/} bundle) and verified to match PyTorch outputs across 325/325 checked lines before isolated inference using \texttt{decoder="ar"}.
+\subsection{Dataset and Splits}
 
-\subsection{CRNN + BiLSTM + CTC}
-
-Our CRNN model processes grayscale line images resized to height 64~px while preserving aspect ratio (maximum width 1,024~px). Six convolutional layers with batch normalization and ReLU activations reduce image height from 64 to 1 while retaining $W/4$ horizontal timesteps for long Khmer lines. A 2-layer BiLSTM (hidden size 256, dropout 0.2) models sequential context, followed by a linear CTC projection layer over the character vocabulary plus a blank token. Models were trained with AdamW (learning rate $3\times10^{-4}$, cosine schedule), mixed precision, gradient clipping (5.0), and light augmentations (small rotation, brightness/contrast jitter, Gaussian blur) for 60 epochs. Both \texttt{gold\_only} and \texttt{gold\_plus\_ext} variants were trained to measure the effect of external data.
-
-\subsection{Khmer-Pretrained TrOCR}
-
-Initial exploratory experiments with the English-oriented \texttt{microsoft/trocr-base-handwritten} checkpoint produced high error rates on Khmer text (66.19\% CER) due to mismatched tokenization and script pretraining. Consequently, we initialized our TrOCR vision encoder--decoder transformer from the Khmer-pretrained \texttt{kcsheang/khmerclipper-trocr-khmer} checkpoint (334.1M parameters, 50,414-token vocabulary, $384\times384$ encoder), retaining its original Khmer tokenizer. Crucially, images were passed directly through the pretrained processor resize without white square padding; preliminary tests showed that square padding compressed wide text lines into thin stripes and degraded validation CER sharply. Fine-tuning used AdamW (learning rate $5\times10^{-6}$, cosine warmup, effective batch size 8, early stopping patience 2), evaluating greedily on \texttt{val} and decoding \texttt{test} with beam search (width 4).
-
-\subsection{PARSeq-Style Transformer}
-
-To evaluate a non-pretrained permutation autoregressive model under the same vocabulary, we implemented a PyTorch PARSeq-style architecture \cite{bautista2022parseq} combining a convolutional patch embedding ($48\times512$ input yielding 384 visual tokens), a 4-layer transformer encoder ($d_{\text{model}}=256$, 8 heads), and a 4-layer transformer decoder trained with alternating causal and random permutation attention masks and label smoothing (0.05) for 50 epochs.
-
-\subsection{PaddleOCR Recognition Model}
-
-For PaddleOCR \cite{li2022ppocrv3}, we converted the manifests into tab-separated recognition lists and built a custom NFC Khmer--Latin dictionary (with duplicate space removed because \texttt{use\_space\_char} appends space internally). We trained a \texttt{MobileNetV1Enhance} backbone (scale 0.5) with a \texttt{SequenceEncoder} (RNN) neck and \texttt{CTCHead} at input resolution $3\times48\times640$ ($T=160$ timesteps) from random initialization for 50 epochs, disabling text detection at evaluation time so scoring operated strictly on pre-cropped lines.
-
-\subsection{Evaluation Metrics}
-
-The primary evaluation metric is corpus-level \textbf{Character Error Rate (CER)}, computed over all $N = 217$ test lines after Unicode NFC normalization and \texttt{U+200B} removal:
-\begin{equation}
-\mathrm{CER} = \frac{\sum_{i=1}^{N} d_{\mathrm{char}}(r_i, \hat{r}_i)}{\sum_{i=1}^{N} |r_i|},
-\label{eq:cer}
-\end{equation}
-where $r_i$ and $\hat{r}_i$ denote the normalized reference and predicted character sequences for line $i$, $d_{\mathrm{char}}(\cdot, \cdot)$ is the Levenshtein edit distance (insertions, deletions, and substitutions), and $|r_i|$ is the reference length in Unicode code points.
-
-Analogously, whitespace-delimited \textbf{Word Error Rate (WER)} is defined as:
-\begin{equation}
-\mathrm{WER} = \frac{\sum_{i=1}^{N} d_{\mathrm{word}}(w_i, \hat{w}_i)}{\sum_{i=1}^{N} |w_i|},
-\label{eq:wer}
-\end{equation}
-where $w_i$ and $\hat{w}_i$ are the whitespace-tokenized reference and predicted word lists. We also report \textbf{Exact-Line Match Accuracy} and per-script CER for Khmer and mixed lines. Note that because Khmer does not consistently use spaces between words, whitespace WER is substantially higher than Khmer-segmented WER and is reported solely for consistent cross-model comparison.
-
-\section{Experiments and Results}
-\label{sec:results}
-
-\subsection{Main Comparative Results}
-
-Table~\ref{tab:main_results} reports the best test-set result for each of the five neural architectures alongside the zero-shot Netra-OCR baseline. It is apparent from this table that every trained or fine-tuned model substantially outperforms the zero-shot printed-Khmer baseline (50.92\% CER, 1.38\% exact match).
-
-\begin{table*}[ht]
-\caption{Main Comparison on the Untouched 217-Line Class Test Set (Unicode NFC Normalized; Best Run per Model Architecture)}
-\label{tab:main_results}
-\centering
-\begin{tabular}{clrrrrr} \hline\hline
-Rank & Model & CER (\%) & WER (\%) & Exact (\%) & Khmer CER (\%) & Mixed CER (\%)$^{\dagger}$ \\ \hline
-1 & \textbf{TrOCR-Khmer} (\texttt{gold\_plus\_ext}) & \textbf{11.89} & \textbf{66.09} & \textbf{27.19} & \textbf{11.96} & \textbf{4.29} \\
-2 & Netra-OCR Fine-Tuned (\texttt{gold\_plus\_ext}) & 17.07 & 73.22 & 24.42 & 17.13 & 11.43 \\
-3 & CRNN+BiLSTM+CTC (\texttt{gold\_plus\_ext}) & 17.49 & 84.78 & 9.68 & 17.42 & 24.29 \\
-4 & PARSeq (\texttt{gold\_plus\_ext}) & 26.68 & 91.71 & 7.83 & 26.77 & 17.14 \\
-5 & PaddleOCR-rec (\texttt{gold\_plus\_ext}) & 42.54 & 94.99 & 1.84 & 42.62 & 34.29 \\ \hline
--- & Netra-OCR (zero-shot baseline) & 50.92 & 155.88 & 1.38 & 50.81 & 62.86 \\ \hline\hline
-\end{tabular}
-
-\vspace{2pt}
-\small $^{\dagger}$The official test set contains 215 Khmer-only lines, 2 mixed Khmer--Latin lines, and 0 pure-Latin lines; mixed percentages should therefore be interpreted with caution.
-\end{table*}
-
-TrOCR-Khmer achieved the lowest error rate across every metric: \textbf{11.89\% CER}, \textbf{66.09\% WER}, and \textbf{27.19\% exact-line match} (59 of 217 lines exact; a second Colab Pro run closely reproduced this at 12.10\% CER and 27.65\% exact match, 60 of 217 lines). Relative to the zero-shot baseline, TrOCR-Khmer reduced CER by \textbf{39.03 percentage points} (a \textbf{76.6\% relative reduction}) and increased exact-line accuracy nearly 20-fold.
-
-Fine-tuned Netra-OCR ranked second overall at \textbf{17.07\% CER} and demonstrated remarkably strong whole-line accuracy (\textbf{24.42\% exact match}) compared with CRNN+BiLSTM+CTC (\textbf{17.49\% CER}, \textbf{9.68\% exact match}). Thus, although both models achieved similar character-level error rates, Netra-OCR's Squeeze-and-Excitation Transformer decoder produced far more error-free complete lines. CRNN+BiLSTM+CTC trained from scratch performed strongly given its small size, outperforming both PARSeq (26.68\% CER) and PaddleOCR-rec trained from random weights (42.54\% CER).
-
-\subsection{Ablation Study: External Training Data}
-
-Table~\ref{tab:ablation} isolates the effect of augmenting the 1,606-line class training set with public handwritten corpora (\texttt{Thareah} and \texttt{SoyVitou}) while keeping validation and test splits unchanged.
+The benchmark is \path{khmer_hw_ocr_v1.0_gold}. Students photographed pages of their own handwritten notes; two annotators independently transcribed each page in Label Studio\footnote{\url{https://github.com/HumanSignal/label-studio}}, and the instructors resolved disagreements. Each line carries a transcription, a script tag (Khmer, Latin, or mixed), a legibility note, and page and writer identifiers. The split is fixed and writer-disjoint, and the test split was used only for final scoring. For training, the \path{gold_plus_ext} configuration adds the training split of \path{Thareah/khmer-handwriting} and a fixed 90\% random split (seed 42) of the SoyVitou data to the class training lines; a cleaned mirror of the same images was excluded. PARSeq was additionally pre-adapted on 30,000 printed and synthetic lines, 10,000 each from \path{KimkosalYon/khmer-ocr-200k-siemreap-arial}, \path{SoyVitou/62k-images-khmer-printed-dataset}, and \path{Chanrith123333/khmer_english_ocr_image_line}. Dataset properties are consolidated in \tabref{tab:data}.
 
 \begin{table}[ht]
-\caption{Ablation: Class Data Only (\texttt{gold\_only}) vs. External Training Data (\texttt{gold\_plus\_ext})}
-\label{tab:ablation}
+\caption{Dataset statistics}
+\label{tab:data}
 \centering
-\begin{tabular}{lrrr} \hline\hline
-Model & \texttt{gold\_only} & \texttt{gold\_plus\_ext} & Gain \\ \hline
-CRNN+BiLSTM+CTC & 25.57\% & \textbf{17.49\%} & $-$8.08 pts (31.6\%) \\
-TrOCR-Khmer & 12.68\% & \textbf{11.89\%} & $-$0.79 pts (6.2\%) \\ \hline\hline
+\small
+\begin{tabular}{p{3.6cm}p{2.8cm}} \hline\hline
+Property & Value \\ \hline
+Class lines / pages / writers & 2,017 / 467 / 48 \\
+Train / val / test lines & 1,606 / 194 / 217 \\
+Train / val / test writers & 36 / 6 / 6 (disjoint) \\
+Test lines: Khmer / mixed / Latin & 215 / 2 / 0 \\
+Added: Thareah / SoyVitou & 2,311 / 3,781 \\
+\path{gold_plus_ext} training samples & 7,698 \\
+Vocabulary (gold only / with ext.) & 156 / 190 chars \\
+Printed/synthetic (PARSeq only) & 30,000 lines \\
+\hline\hline
 \end{tabular}
 \end{table}
 
-Adding external handwritten training data yielded consistent gains for both paradigms. The improvement was particularly dramatic for CRNN+BiLSTM+CTC trained from scratch, where CER dropped by \textbf{8.08 percentage points} (31.6\% relative) and exact match more than doubled from 4.15\% to 9.68\%. For Khmer-pretrained TrOCR, the gain was smaller in absolute terms ($-$0.79 percentage points, 6.2\% relative) because the base checkpoint already possessed strong Khmer character representations prior to fine-tuning.
+\subsection{Data Preprocessing}
 
-\section{Discussion}
-\label{sec:discussion}
+Khmer Unicode allows visually identical text to be encoded in more than one order, and the annotations contain invisible zero-width spaces. Every transcription and every prediction was therefore processed identically: zero-width spaces (\texttt{U+200B}) and byte-order marks (\texttt{U+FEFF}) were removed, Normalization Form C (NFC) was applied, and whitespace was collapsed and trimmed. One SoyVitou sample with an empty label was removed, and EXIF orientation was corrected when loading images so that rotated phone photographs did not distort line aspect ratios.
 
-\subsection{Key Factors Behind Model Performance}
+\subsection{Models and Training Setup}
 
-Three clear observations emerge from our experiments. First, \emph{Khmer-specific OCR pretraining outweighed raw architecture differences} on this small-to-medium dataset. Both Khmer-pretrained transformer models---TrOCR-Khmer (11.89\% CER) and fine-tuned Netra-OCR (17.07\% CER, 24.42\% exact match)---achieved much higher whole-line accuracy than models initialized randomly, including PARSeq (26.68\% CER) and PaddleOCR-rec (42.54\% CER).
+Training settings are listed in \tabref{tab:train}. \textbf{Netra-OCR} was fine-tuned with its own script, which selects the checkpoint on a 5\% holdout of the training data, and was decoded with its autoregressive decoder after ONNX export (outputs matched PyTorch on all 325 checked lines). \textbf{CRNN+CTC} reduces a 64-pixel-high grayscale line to $W/4$ timesteps with six convolutional layers, followed by a two-layer BiLSTM (hidden size 256) and a linear CTC layer. \textbf{TrOCR-Khmer} keeps the checkpoint's own tokenizer; lines are resized directly by its processor rather than padded into white squares (Section~\ref{sec:disc}). \textbf{PARSeq} uses a 12-layer ViT-Small encoder and a one-layer two-stream decoder initialized from weights trained on Latin scene text, with patch and position embeddings interpolated to the $64\times768$ input. It was trained in three stages: printed/synthetic lines, \path{gold_plus_ext}, and a short low-learning-rate stage on class lines; the number of refinement passes was chosen on the validation set. \textbf{PaddleOCR} uses a \texttt{MobileNetV1Enhance} backbone (scale 0.5) \cite{du2021ppocrv2} with a recurrent neck (hidden size 128) and a CTC head ($T=320$ timesteps, 191 classes), trained from random weights with a custom NFC dictionary and text detection disabled.
 
-Second, \emph{input preprocessing must match pretraining assumptions}. In early TrOCR trials, padding wide handwritten lines into white squares caused the pretrained encoder to observe tiny, low-resolution glyph stripes, degrading validation CER sharply to 66.72\% after one epoch. Switching to direct processor resizing immediately restored pretrained validation CER to 17.80\% prior to training and enabled smooth convergence to 11.70\% validation CER at epoch 4.
+\begin{table*}[ht]
+\caption{Training settings of the fine-tuned and trained models (all on \path{gold_plus_ext}). Times are on one NVIDIA RTX 5070 GPU; -- = not recorded.}
+\label{tab:train}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llllll} \hline\hline
+Setting & Netra-OCR & CRNN+CTC & TrOCR-Khmer & PARSeq & PaddleOCR \\ \hline
+Initialization & printed Khmer & random & Khmer TrOCR & Latin scene text & random \\
+Parameters & $\approx$19M & 7.76M & 334.1M & 24.22M & -- \\
+Input (C$\times$H$\times$W) & default & 1$\times$64$\times\le$1024 & 3$\times$384$\times$384 & 3$\times$64$\times$768 & 3$\times$48$\times$640 \\
+Epochs & $\le$15 (stop 14) & 60 & 6 & 3 + 40 + 8 & 50 \\
+Batch size (effective) & -- & 16 & 8 & 32 & 32 \\
+Peak learning rate & 3e-5 & 3e-4 & 5e-6 & 1.5e-4 / 5e-4 & 1e-3 \\
+Selection (epoch) & holdout (11) & val CER (49) & val CER (4) & val CER (st.~3, 4) & val line acc. (25) \\
+Test decoding & autoregressive & greedy CTC & beam 4 & 2 refinements & greedy CTC \\
+Training time & $\approx$13 min & 81.6 min & 39.5 min & 94.1 min & 78.7 min \\
+\hline\hline
+\end{tabular*}
+\end{table*}
 
-Third, \emph{external handwritten corpora significantly reduce variance for from-scratch models}, as evidenced by the 8.08-point CER drop on CRNN+BiLSTM+CTC. Nevertheless, even strong models remain challenged by long, densely stacked Khmer lines, ambiguous handwritten vowels and subscripts, and annotations labeled \emph{partly unclear} in the dataset metadata.
+\subsection{Evaluation Protocol}
 
-\subsection{Limitations and Threats to Validity}
+The primary metric is the corpus-level CER over all $N=217$ test lines:
+\begin{equation}
+\mathrm{CER} = \frac{\sum_{i=1}^{N} d(r_i, \hat{r}_i)}{\sum_{i=1}^{N} |r_i|},
+\label{eq:cer}
+\end{equation}
+where $r_i$ and $\hat{r}_i$ are the normalized reference and prediction for line $i$, $d$ is the Levenshtein distance counting insertions, deletions, and substitutions, and $|r_i|$ is the reference length in Unicode code points. The word error rate (WER) applies \eqref{eq:cer} to whitespace-delimited words. Because insertions count as errors, both rates can exceed 100\%. We also report exact-line accuracy, the share of lines predicted without any error, and CER for Khmer-only and mixed lines. Khmer does not consistently separate words with spaces, so whitespace WER is high and serves only for comparison across models.
 
-These findings should be interpreted with four limitations in mind:
-\begin{enumerate}
-    \item \emph{Zero pure-Latin and few mixed test lines:} The official 217-line test split contains only 2 mixed Khmer--Latin lines and no pure-Latin lines, so reported mixed-script CER values are illustrative rather than statistically conclusive.
-    \item \emph{Random initialization for PaddleOCR:} Our PaddleOCR experiment trained a compact \texttt{MobileNetV1Enhance} + CRNN model from random weights rather than fine-tuning a pretrained multilingual PaddleOCR checkpoint, which likely explains its high 42.54\% CER.
-    \item \emph{Netra-OCR validation selection:} Because the upstream Netra-OCR fine-tuning script used its own 5\% training holdout flag rather than our 194-line validation set, checkpoint selection differed slightly from the other four models (though the 217-line test set remained strictly untouched).
-    \item \emph{Whitespace WER sensitivity:} Because Khmer omits inter-word spaces within clauses, whitespace-delimited WER heavily penalizes minor segmentation discrepancies. For reference, supplementary \texttt{khmercut}-segmented evaluation on the \texttt{gold\_only} TrOCR run measured 34.14\% WER compared with roughly 66--67\% whitespace WER.
-\end{enumerate}
+\section{Results}
+\label{sec:results}
+
+\subsection{Main Comparison}
+
+\tabref{tab:main} summarizes the test results. TrOCR-Khmer achieved the best result on every metric: 11.89\% CER, 66.09\% WER, and 27.19\% exact-line accuracy (59 of 217 lines). Relative to the zero-shot baseline, CER fell by 39.03 points (76.6\% relative) and exact-line accuracy rose almost twentyfold. TrOCR-Khmer and CRNN+CTC were each trained twice with the same settings; the table shows the run with the lower test CER, and the other runs gave 12.10\% (TrOCR-Khmer, 60 exact lines) and 17.61\% (CRNN+CTC, trained on the RTX 5070; the run in the table was trained on an NVIDIA T4).
+
+\begin{table*}[ht]
+\caption{Test results on the untouched class test split for $n=217$ lines. CER and WER lower is better; exact-line accuracy higher is better. Trained models use \path{gold_plus_ext}.}
+\label{tab:main}
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}clccccc} \hline\hline
+Rank & Model & CER (\%) $\downarrow$ & WER (\%) $\downarrow$ & Exact (\%) $\uparrow$ & Khmer CER (\%) $\downarrow$ & Mixed CER (\%)$^{\dagger}$ $\downarrow$ \\ \hline
+1 & \textbf{TrOCR-Khmer} & \textbf{11.89} & \textbf{66.09} & \textbf{27.19} & \textbf{11.96} & \textbf{4.29} \\
+2 & Netra-OCR (fine-tuned) & 17.07 & 73.22 & 24.42 & 17.13 & 11.43 \\
+3 & CRNN+CTC & 17.49 & 84.78 & 9.68 & 17.42 & 24.29 \\
+4 & PARSeq & 26.68 & 91.71 & 7.83 & 26.77 & 17.14 \\
+5 & PaddleOCR & 42.54 & 94.99 & 1.84 & 42.62 & 34.29 \\ \hline
+-- & Netra-OCR (zero-shot) & 50.92 & 155.88 & 1.38 & 50.81 & 62.86 \\
+\hline\hline
+\end{tabular*}
+
+\vspace{2pt}
+\small $^{\dagger}$Based on the only 2 mixed Khmer--Latin test lines; the test split has no pure-Latin lines, so Latin CER cannot be reported.
+\end{table*}
+
+Fine-tuned Netra-OCR (17.07\%) and CRNN+CTC (17.49\%) reached similar CER but differed markedly in whole-line accuracy: Netra-OCR read 53 lines without error, CRNN+CTC only 21. The errors of Netra-OCR are thus concentrated in fewer lines, whereas CRNN+CTC spreads small errors across many lines. The zero-shot WER of 155.88\% exceeds 100\% because the baseline inserted many spurious words.
+
+\subsection{Ablation: External Training Data}
+
+\tabref{tab:ablation} isolates the effect of the public corpora for a model trained from scratch and a pretrained model. For CRNN+CTC, CER fell by 8.08 points (31.6\% relative) and exact-line accuracy more than doubled, from 4.15\% to 9.68\%. For TrOCR-Khmer, CER fell by only 0.79 points (6.2\% relative), and exact-line accuracy rose from 26.73\% to 27.19\%, a single line.
+
+\begin{table}[ht]
+\caption{Ablation on external training data (1,606 vs.\ 7,698 training samples): test CER (\%) for $n=217$. Lower is better.}
+\label{tab:ablation}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcc} \hline\hline
+Training data & CRNN+CTC & TrOCR-Khmer \\ \hline
+Class data only & 25.57 & 12.68 \\
++ external data & \textbf{17.49} & \textbf{11.89} \\
+\hline\hline
+\end{tabular*}
+\end{table}
+
+\subsection{Training Dynamics}
+
+Validation curves show how much each initialization contributed. TrOCR-Khmer started at 17.73\% validation CER before any fine-tuning and reached its best value, 13.38\%, at epoch 4, after which early stopping ended training. CRNN+CTC started near 98\% and fell below 20\% by epoch 21, then levelled off at about 17\% from epoch 34; its best checkpoint (16.52\%) came at epoch 49. For PARSeq, three epochs on printed and synthetic lines left validation CER on handwriting near 99\%; it fell to 24.56\% during training on \path{gold_plus_ext} and to 23.84\% after the final stage and two refinement passes. Netra-OCR improved its holdout CER from 41.40\% to 20.31\% by epoch 11. PaddleOCR's loss barely changed for about the first 10 epochs, and its validation line accuracy never exceeded 1\%, so its checkpoint selection, which uses this measure, had little signal.
+
+\subsection{Typical Errors}
+
+\tabref{tab:errors} shows representative errors of TrOCR-Khmer, taken from the 15 test lines with the highest error. Five patterns recur: dropped subscript consonants, confusion between similar-looking consonants, misread numerals (Arabic digits output as Khmer digits or symbols), generation continuing past the end of the line, and Latin sub-word fragments inserted from the tokenizer vocabulary. The last two are typical of autoregressive decoders and account for several of the largest per-line errors. Long, densely stacked lines and lines annotated as \emph{partly unclear} were difficult for all models.
+
+\begin{table}[ht]
+\caption{Typical TrOCR-Khmer errors on test lines (excerpts)}
+\label{tab:errors}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}} \hline\hline
+Error type & Reference & Prediction \\ \hline
+Subscript & \kh{សេដ្ឋកិច្ច} & \kh{សេដ្ឋកិច} \\
+Consonant & \kh{ខាងជើង} & \kh{ខាងបើម} \\
+Numeral & \kh{មិថុនា} 1991 & \kh{មិថុនា ១១}\% \\
+Extra text & \kh{ដំបូង?} & \kh{ដំបូង? ពីរព្រះ}\ldots \\
+Latin piece & (500 - 570 \kh{លានឆ្នាំ}) & (500.com\allowbreak\kh{រឆ្នាំ}) \\
+\hline\hline
+\end{tabular}
+\end{table}
+
+\subsection{Discussion}
+\label{sec:disc}
+
+Khmer-specific initialization was associated with much higher whole-line accuracy: the two models that started from Khmer-pretrained weights read 24--27\% of lines exactly, compared with at most 9.68\% for the others. PARSeq, initialized from Latin scene-text weights, performed worse than CRNN+CTC trained from scratch, which suggests that pretraining helps most when it matches the target script. This agrees with Li \emph{et al.} \cite{li2023trocr}, who identified pretraining as a main source of TrOCR's accuracy. Because initialization and architecture vary together across our models, however, these results cannot separate the two effects.
+
+Input handling also mattered. In an early TrOCR trial, padding wide lines into white squares raised validation CER to 66.72\% after one epoch, whereas direct resizing gave 17.73\% before fine-tuning. A pretrained checkpoint can therefore appear to perform poorly simply because the input format differs from that used in pretraining.
+
+The public corpora helped the model trained from scratch far more than the pretrained one (8.08 versus 0.79 CER points), plausibly because TrOCR-Khmer already encodes Khmer glyph shapes and character sequences. Our CRNN+CTC result is higher than the 11.6\% reported for the community CRNN with synthetic pretraining; the test sets differ, but the gap suggests that synthetic pretraining may also benefit CTC models.
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+\subsection{Limitations}
+
+Several limitations apply. First, the test split has only 2 mixed and no pure-Latin lines, so the results mainly describe Khmer text. Second, most models were trained once and no confidence intervals were computed, so small gaps, such as the 0.42 points between Netra-OCR and CRNN+CTC, may lie within run-to-run variation. Third, initialization varies together with architecture, and tuning effort and checkpoint selection differed across models: Netra-OCR used its own training holdout, and PaddleOCR selected on a near-zero line accuracy. The weaker PaddleOCR and PARSeq results therefore do not represent the best these architectures can achieve. Fourth, we could not verify whether writers in the public corpora also contributed to the class dataset. Finally, whitespace WER overstates word errors in Khmer: segmenting words with \texttt{khmercut} reduced WER for the \path{gold_only} TrOCR-Khmer run to 34.14\%.
+
+\subsection{Future Work}
+
+Future work should run each model several times with paired-bootstrap confidence intervals, initialize PaddleOCR and PARSeq from Khmer handwriting or synthetic Khmer pretraining, select all checkpoints by validation CER, collect more pure-Latin and code-mixed test lines, and add automatic line detection for full-page digitization.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-This study set out to evaluate five deep learning architectures for line-level bilingual Khmer--Latin handwritten text recognition under a fair, writer-disjoint benchmark. Across all 217 held-out test lines, zero-shot printed-Khmer Netra-OCR established a baseline of 50.92\% CER. Fine-tuning with additional public handwritten training data dramatically improved every model, with Khmer-pretrained TrOCR achieving the best overall performance at \textbf{11.89\% CER} (a 76.6\% relative reduction over baseline), followed by fine-tuned Netra-OCR (17.07\% CER, 24.42\% exact match) and CRNN+BiLSTM+CTC (17.49\% CER).
+This study compared five architectures for line-level Khmer--Latin handwritten text recognition on a writer-disjoint benchmark. The printed-Khmer Netra-OCR model without fine-tuning reached 50.92\% CER, confirming a large gap between printed and handwritten Khmer, and every trained model improved on it. TrOCR-Khmer performed best with 11.89\% CER and 27.19\% exact-line accuracy, followed by fine-tuned Netra-OCR (17.07\%) and CRNN+CTC (17.49\%).
 
-Our ablation confirmed that augmenting limited class data with public handwritten corpora (\texttt{Thareah} and \texttt{SoyVitou}) strictly in the training split consistently improves generalization, reducing CRNN CER by 8.08 percentage points and TrOCR CER by 0.79 percentage points. We also released our complete training notebooks, unified NFC evaluation pipeline, and an interactive Gradio demonstration allowing live comparison between TrOCR-Khmer, CRNN, and the Netra-OCR baseline.
+Adding public handwritten corpora to the training split reduced CER by 8.08 points for CRNN+CTC but only 0.79 points for TrOCR-Khmer. For small Khmer handwriting datasets, these findings suggest starting from a Khmer-pretrained checkpoint where one exists and adding public handwritten data when training from scratch. Because most models were trained once and initialization varies with architecture, confirming these conclusions requires repeated runs, confidence intervals, and controlled pretraining for every architecture.
 
-Future work should investigate (i) initializing PaddleOCR and PARSeq from pretrained multilingual or synthetic Khmer OCR checkpoints (e.g., sequential synthetic pretraining followed by real-handwriting fine-tuning), (ii) expanding evaluation with a larger pool of pure-Latin and code-mixed test lines, and (iii) integrating automated text-line detection to enable full-page Khmer handwritten document digitization.
+\subsection*{Acknowledgment}
 
-\section*{Acknowledgment}
+The authors thank Dr.\ Ly Rottana and Mr.\ Him Soklong of the Department of Computer Science, Institute of Digital Technology, CADT, for their guidance, dataset curation, and supervision; Sokun Deny for generously providing GPU compute resources; and all classmates who contributed handwritten pages and annotations to \path{khmer_hw_ocr_v1.0_gold}.
 
-The authors thank Dr.\ Ly Rottana and Mr.\ Him Soklong of the Department of Computer Science, Institute of Digital Technology, CADT, for guidance, dataset curation, and project supervision. We are also grateful to Sokun Deny for generously providing GPU compute resources used to run the full comparative experiments. Finally, we acknowledge all classmates who contributed handwritten pages and annotations to \texttt{khmer\_hw\_ocr\_v1.0\_gold}.
-
+{\footnotesize
 \begin{thebibliography}{00}
 
-\bibitem{shi2016crnn} B. Shi, X. Bai, and C. Yao, ``An end-to-end trainable neural network for image-based sequence recognition and its application to scene text recognition,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 39, no. 11, pp. 2298--2304, Nov. 2017.
+\bibitem{shi2016crnn} B. Shi, X. Bai, and C. Yao. An end-to-end trainable neural network for image-based sequence recognition and its application to scene text recognition. \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 39(11):2298--2304, 2017.
 
-\bibitem{li2023trocr} M. Li \emph{et al.}, ``TrOCR: Transformer-based optical character recognition with pre-trained models,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 37, no. 11, pp. 13094--13102, 2023.
+\bibitem{li2023trocr} M. Li, T. Lv, J. Chen, et al. TrOCR: Transformer-based optical character recognition with pre-trained models. In \emph{Proc. AAAI Conference on Artificial Intelligence}, volume 37, pages 13094--13102, 2023.
 
-\bibitem{bautista2022parseq} D. Bautista and R. Atienza, ``Scene text recognition with permuted autoregressive sequence models,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, Tel Aviv, Israel, 2022, pp. 178--196.
+\bibitem{bautista2022parseq} D. Bautista and R. Atienza. Scene text recognition with permuted autoregressive sequence models. In \emph{Proc. European Conference on Computer Vision (ECCV)}, pages 178--196, 2022.
 
-\bibitem{li2022ppocrv3} C. Li \emph{et al.}, ``PP-OCRv3: More attempts for the improvement of ultra lightweight OCR system,'' \emph{arXiv preprint arXiv:2206.03001}, 2022.
+\bibitem{du2021ppocrv2} Y. Du, C. Li, R. Guo, et al. PP-OCRv2: Bag of tricks for ultra lightweight OCR system. \emph{arXiv preprint arXiv:2109.03144}, 2021.
 
-\bibitem{valy2017sleukrith} D. Valy, M. Verleysen, S. Chhun, and J.-C. Burie, ``A new Khmer palm leaf manuscript dataset for document analysis and recognition---SleukRith set,'' in \emph{Proc. 4th Int. Workshop Historical Document Imaging and Processing (HIP)}, Kyoto, Japan, 2017, pp. 1--6.
+\bibitem{li2022ppocrv3} C. Li, W. Liu, R. Guo, et al. PP-OCRv3: More attempts for the improvement of ultra lightweight OCR system. \emph{arXiv preprint arXiv:2206.03001}, 2022.
 
-\bibitem{em2024word} H. Em, D. Valy, B. Gosselin, and S. Kong, ``Word spotting on Khmer printed documents,'' \emph{TSRJ}, 2024.
+\bibitem{valy2017sleukrith} D. Valy, M. Verleysen, S. Chhun, and J.-C. Burie. A new Khmer palm leaf manuscript dataset for document analysis and recognition: SleukRith set. In \emph{Proc. 4th International Workshop on Historical Document Imaging and Processing (HIP)}, pages 1--6, 2017.
+
+\bibitem{em2024word} H. Em, D. Valy, B. Gosselin, and S. Kong. Word spotting on Khmer printed documents. \emph{TSRJ}, 2024.
+
+\bibitem{thareah_ds} Thareah. Khmer handwriting dataset. Hugging Face, \url{https://huggingface.co/datasets/Thareah/khmer-handwriting}. Accessed on: Dec. 2026.
+
+\bibitem{soyvitou_ds} SoyVitou. Khmer handwritten dataset 4.2k. Hugging Face, \url{https://huggingface.co/datasets/SoyVitou/khmer-handwritten-dataset-4.2k}. Accessed on: Dec. 2026.
 
 \end{thebibliography}
-
+}
 \end{document}
+```
