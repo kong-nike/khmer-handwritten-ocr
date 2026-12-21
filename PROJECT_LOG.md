@@ -29,14 +29,16 @@
 
 | Model | Training Data | Lines | CER (%) | WER (%) | Exact (%) | Khmer CER (%) | Latin CER (%) | Mixed CER (%) | Status |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| **TrOCR-Khmer (`gold_plus_ext`, RTX 5070)** | Gold + Thareah + SoyVitou + Khmer-pretrained | 217 | **11.89** | **66.09** | 27.19 | **11.96** | - | **4.29** | Done (39.5 min) |
+| **TrOCR-Khmer (`gold_plus_ext`, Colab Pro)** | Gold + Thareah + SoyVitou + Khmer-pretrained | 217 | **12.10** | 67.05 | **27.65** (60/217) | 12.17 | - | **4.29** | Done (ep 4, val 11.70%) |
+| **TrOCR E2 (`khmerclipper-trocr-khmer`)** | Gold `train` (1,606) + Khmer-pretrained init | 217 | **12.68** | _Pending `src.evaluate`_ | 26.73 (58/217) | _TBD_ | _TBD_ | _TBD_ | Done (ep 3, val 12.45%) |
+| **Netra-OCR Fine-Tuned (`gold_plus_ext`)** | Gold + Thareah + SoyVitou | 217 | **17.07** | 73.22 | 24.42 | 17.13 | - | 11.43 | Done (ep 11 best, ~13 min) |
+| **CRNN + BiLSTM + CTC (`gold_plus_ext`, T4)** | Gold + Thareah + SoyVitou | 217 | **17.49** | 84.78 | 9.68 | 17.42 | - | 24.29 | Done (ep 49, val 16.11%) |
+| **CRNN + BiLSTM + CTC (`gold_plus_ext`, 5070)** | Gold + Thareah + SoyVitou | 217 | **17.61** | 90.17 | 9.22 | 17.58 | - | 21.43 | Done (81.6 min) |
+| **CRNN + BiLSTM + CTC (`gold_only`, T4)** | Gold `train` (1,606) | 217 | **25.57** | 92.49 | 4.15 | 25.57 | - | 25.71 | Done (ep 49, val 22.18%) |
+| **PARSeq (`gold_plus_ext`, RTX 5070)** | Gold + Thareah + SoyVitou | 217 | **26.68** | 91.71 | 7.83 | 26.77 | - | 17.14 | Done (94.1 min) |
+| **PaddleOCR-rec (`gold_plus_ext`, RTX 5070)** | Gold + Thareah + SoyVitou (no pretrain) | 217 | **42.54** | 94.99 | 1.84 | 42.62 | - | 34.29 | Done (78.7 min) |
 | **Netra-OCR (zero-shot baseline)** | Printed Khmer (no fine-tune) | 217 | **50.92** | 155.88 | 1.38 | 50.81 | - | 62.86 | Done |
-| **CRNN + BiLSTM + CTC (`gold_only`)** | Gold `train` (1,606) | 217 | **25.57** | 92.49 | 4.15 | 25.57 | - | 25.71 | Done (ep 49, val 22.18%) |
-| **CRNN + BiLSTM + CTC (`gold_plus_ext`)** | Gold + Thareah + SoyVitou | 217 | **17.49** | 84.78 | 9.68 | 17.42 | - | 24.29 | Done (ep 49, val 16.11%) |
-| **TrOCR-Khmer (`gold_plus_ext`)** | Gold + Thareah + SoyVitou + Khmer-pretrained init | 217 | **12.10** | **67.05** | **27.65** (60/217) | **12.17** | - | **4.29** | Done (ep 4, val 11.70%) |
-| **TrOCR E2 (`khmerclipper-trocr-khmer`)** | Gold `train` (1,606) + Khmer-pretrained init | 217 | **12.68** | _Pending `src.evaluate`_ | **26.73** | _TBD_ | _TBD_ | _TBD_ | Done (ep 3, val 12.45%; `khmercut` WER 34.14%) |
-| **PARSeq** | Gold `train` (+ ext / synth) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
-| **PaddleOCR (`rec` fine-tune)** | Gold `train` (+ ext) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
-| **Netra-OCR (fine-tuned)** | Gold `train` (+ ext) | 217 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Pending notebook |
 
 ---
 
@@ -48,9 +50,9 @@
 - [x] `notebooks/02_baseline_compare_colab.ipynb` — Ran real `netra-ocr` zero-shot baseline (**50.92% CER**)
 - [x] `notebooks/03_crnn_bilstm_ctc_colab.ipynb` — Ran `gold_only` (**25.57% CER**) and `gold_plus_ext` (**17.49% CER**, **-65.7% relative vs. baseline!**)
 - [x] `notebooks/04_trocr_khmer_colab.ipynb` — Ran `gold_plus_ext` (**12.10% CER / 27.65% exact match**, best epoch 4!) — **NEW TEAM BEST!** (Un Tithnarin E2 `gold_only`: **12.68% CER**)
-- [x] `notebooks/05_parseq_khmer_colab.ipynb` (Lim Panha) — Ready to run on Colab `T4 GPU`
-- [x] `notebooks/06_paddleocr_khmer_colab.ipynb` (Leng Sokpunleu) — Ready to run on Colab `T4 GPU`
-- [x] `notebooks/07_netra_ocr_finetune_colab.ipynb` (Won Sreymey) — Beam=3 ablation + fine-tune starter ready
+- [x] `notebooks/05_parseq_khmer_colab.ipynb` (Lim Panha) — Completed on RTX 5070: **26.68% CER** (`7.83%` exact match)
+- [x] `notebooks/06_paddleocr_khmer_colab.ipynb` (Leng Sokpunleu) — Completed on RTX 5070: **42.54% CER** (no pretrained weights)
+- [x] `notebooks/07_netra_ocr_finetune_colab.ipynb` (Won Sreymey) — Completed on RTX 5070: **17.07% CER / 24.42% exact match**!
 
 ---
 
