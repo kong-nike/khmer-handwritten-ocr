@@ -27,7 +27,16 @@ See [CV_PROJECT_OVERVIEW.md](CV_PROJECT_OVERVIEW.md) for full assignment details
 | 5 | **PaddleOCR-rec (`gold_plus_ext`)** | **42.54** | 94.99 | 1.84 | 42.62 | 34.29 |
 | — | **Netra-OCR (zero-shot baseline)** | **50.92** | 155.88 | 1.38 | 50.81 | 62.86 |
 
-*(Best run per model architecture. Test set breakdown: 215 Khmer-only lines, 2 mixed Khmer/Latin lines, 0 pure-Latin lines. CRNN ablation without external data: `gold_only` = 25.57% CER.)*
+*(Best run per model architecture. Test set breakdown: 215 Khmer-only lines, 2 mixed Khmer/Latin lines, 0 pure-Latin lines.)*
+
+### Ablation: Class Dataset Only vs. Adding External Training Data
+
+| Model | `gold_only` CER (%) | `gold_plus_ext` CER (%) | Improvement |
+| :--- | ---: | ---: | :--- |
+| **CRNN+BiLSTM+CTC** | 25.57 | **17.49** | **-8.08 pts** (31.6% relative) |
+| **TrOCR-Khmer** | 12.68 | **11.89** | **-0.79 pts** (6.2% relative) |
+
+*(External datasets were added to `train` **only**; `val` (194) and `test` (217) remained untouched.)*
 
 - **Trained model weights:** _Hugging Face link TBD (pending upload)_
 - **See** [PROJECT_LOG.md](PROJECT_LOG.md) for full run notes and findings.
