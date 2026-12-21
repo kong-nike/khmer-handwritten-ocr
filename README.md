@@ -1,6 +1,6 @@
 # A Comparative Study of Deep Learning Architectures for Line-Level Bilingual Khmer–Latin Handwritten Text Recognition
 
-Computer Vision Final Project — **CADT, School of Digital Engineering**
+Computer Vision Final Project — **Department of Computer Science, Institute of Digital Technology (IDT), CADT**
 
 ## Team & Models
 
@@ -54,6 +54,7 @@ See [CV_PROJECT_OVERVIEW.md](CV_PROJECT_OVERVIEW.md) for full assignment details
 │   ├── evaluate.py                       # Unified CLI evaluator for any model's predictions CSV
 │   └── compare_models.py                 # Generates comparison table (CSV/MD) & bar chart
 ├── demo/app.py                           # Gradio demo app (upload line image -> recognized text)
+├── paper/                                # Overleaf-ready ACET paper (main.tex, acet.sty, zip)
 ├── notebooks/
 │   ├── 01_data_and_eval_colab.ipynb      # Shared Drive zip prep, eval, compare & demo (Colab)
 │   ├── 02_baseline_compare_colab.ipynb   # Zero-shot baselines (Netra-OCR: 50.92% CER) & compare

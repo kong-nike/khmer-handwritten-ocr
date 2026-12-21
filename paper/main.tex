@@ -12,7 +12,7 @@
 \title{A Comparative Study of Deep Learning Architectures for Line-Level Bilingual Khmer--Latin Handwritten Text Recognition}
 
 \author{Lim Panha\affilA \and Lean Sokkong\affilA \and Un Tithnarin\affilA \and Leng Sokpunleu\affilA \and Won Sreymey\affilA\\
-\affilA School of Digital Engineering, Institute of Digital Technology, Cambodia Academy of Digital Technology (CADT), Phnom Penh, Cambodia\\
+\affilA Dept.\ Computer Science, Institute of Digital Technology (IDT), CADT, Phnom Penh, Cambodia\\
 {\tt \{panha.lim, sokkong.lean, tithnarin.un, sokpunleu.leng, sreymey.won\}@student.cadt.edu.kh}}
 
 \summary{
@@ -39,7 +39,7 @@ The main contributions of this paper are threefold:
 \begin{enumerate}
     \item We report a fair, reproducible comparative benchmark of five deep learning OCR architectures on the official writer-disjoint \texttt{khmer\_hw\_ocr\_v1.0\_gold} test split under standardized Unicode NFC normalization.
     \item We quantify the benefit of adding public Khmer handwritten datasets (\texttt{Thareah/khmer-handwriting} and \texttt{SoyVitou/khmer-handwritten-dataset-4.2k}) strictly to the training split through controlled \texttt{gold\_only} versus \texttt{gold\_plus\_ext} ablations.
-    \item We document practical implementation findings---including input aspect-ratio handling for pretrained TrOCR checkpoints and decoding/validation details for Netra-OCR---and release our reproducible pipeline and interactive Gradio demonstration at \url{https://github.com/kong-nike/khmer-handwritten-ocr}.
+    \item We document practical implementation findings---including input aspect-ratio handling for pretrained TrOCR checkpoints and decoding/validation details for Netra-OCR---and release our reproducible pipeline and interactive Gradio demonstration.\footnote{\url{https://github.com/kong-nike/khmer-handwritten-ocr}}
 \end{enumerate}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:lit} reviews related work in scene and handwritten OCR and Khmer-specific resources. Section~\ref{sec:data} describes the class dataset, external training corpora, and preprocessing rules. Section~\ref{sec:method} outlines the five architectures and evaluation protocol. Section~\ref{sec:results} presents the experimental results and ablations. Section~\ref{sec:discussion} discusses key findings, error patterns, and limitations, and Section~\ref{sec:conclusion} concludes the study.
@@ -57,7 +57,7 @@ Second, encoder--decoder transformers have become increasingly influential in HT
 
 Previous research on Khmer text recognition has focused primarily on printed documents and historical palm-leaf manuscripts. The SleukRith dataset \cite{valy2017sleukrith} provides annotated palm-leaf manuscript pages at character, word, and line levels, though its historical script style differs markedly from modern notebook handwriting. For printed Khmer, Em \emph{et al.} \cite{em2024word} released large-scale word recognition and synthetic page detection datasets that have been widely used for pretraining.
 
-More recently, several community initiatives have released modern handwritten Khmer resources and models. The \texttt{Thareah/khmer-handwriting} corpus \cite{thareah2024khmer} offers 2,891 grayscale handwritten lines split by page with NFC-normalized labels. The \texttt{SoyVitou/khmer-handwritten-dataset-4.2k} dataset \cite{soyvitou2024khmer} contains 4,202 handwritten characters, words, and short lines, including English and numeric samples. On the modeling side, \texttt{mengheang/khmer-handwritten-ocr} \cite{mengheang2024khmer} trains a CRNN+CTC recognizer via synthetic pretraining followed by real-handwriting fine-tuning, reporting 11.6\% CER on the SoyVitou dataset. Netra-OCR \cite{netraocr2025} provides an open-source Squeeze-and-Excitation Transformer OCR system optimized for printed Khmer and English documents, while \texttt{kcsheang/khmerclipper-trocr-khmer} \cite{khmerclipper2025} provides a Khmer-pretrained TrOCR checkpoint with native Khmer tokenization.
+More recently, several community initiatives have released modern handwritten Khmer resources and models. The \texttt{Thareah/khmer-handwriting} corpus\footnote{\url{https://huggingface.co/datasets/Thareah/khmer-handwriting}} offers 2,891 grayscale handwritten lines split by page with NFC-normalized labels. The \texttt{SoyVitou/khmer-handwritten-dataset-4.2k} dataset\footnote{\url{https://huggingface.co/datasets/SoyVitou/khmer-handwritten-dataset-4.2k}} contains 4,202 handwritten characters, words, and short lines, including English and numeric samples. On the modeling side, \texttt{mengheang/khmer-handwritten-ocr}\footnote{\url{https://huggingface.co/mengheang/khmer-handwritten-ocr}} trains a CRNN+CTC recognizer via synthetic pretraining followed by real-handwriting fine-tuning, reporting 11.6\% CER on the SoyVitou dataset. Netra-OCR\footnote{\url{https://github.com/netra-ai-lab/Netra-OCR}} provides an open-source Squeeze-and-Excitation Transformer OCR system optimized for printed Khmer and English documents, while \texttt{kcsheang/khmerclipper-trocr-khmer}\footnote{\url{https://huggingface.co/kcsheang/khmerclipper-trocr-khmer}} provides a Khmer-pretrained TrOCR checkpoint with native Khmer tokenization.
 
 Collectively, these studies highlight the growing availability of Khmer OCR tools, yet direct cross-architecture comparisons on a single writer-disjoint student handwriting benchmark remain scarce. Our work addresses this gap directly.
 
@@ -66,7 +66,7 @@ Collectively, these studies highlight the growing availability of Khmer OCR tool
 
 \subsection{Official Class Dataset}
 
-The primary benchmark used in this study is \texttt{khmer\_hw\_ocr\_v1.0\_gold}, a class-collected modern Khmer handwritten dataset constructed in two phases: students photographed handwritten pages of their own notes, and each page was independently annotated by two annotators in Label Studio with instructor adjudication of disagreements. Each cropped text line is accompanied by its transcription, script tag (\texttt{khmer}, \texttt{latin}, or \texttt{mixed}), legibility note, page identifier, and writer identifier.
+The primary benchmark used in this study is \texttt{khmer\_hw\_ocr\_v1.0\_gold}, a class-collected modern Khmer handwritten dataset constructed in two phases: students photographed handwritten pages of their own notes, and each page was independently annotated by two annotators in Label Studio\footnote{\url{https://label-cv.anarn.dev}} with instructor adjudication of disagreements. Each cropped text line is accompanied by its transcription, script tag (\texttt{khmer}, \texttt{latin}, or \texttt{mixed}), legibility note, page identifier, and writer identifier.
 
 Table~\ref{tab:splits} summarizes the fixed official split. Crucially, the split is writer-disjoint, with zero writer overlap across \texttt{train}, \texttt{val}, and \texttt{test}. The 217-line test split comprises 215 Khmer-only lines, 2 mixed Khmer--Latin lines, and 0 pure-Latin lines. All models used this exact test split exclusively for final scoring; no training or checkpoint selection was performed on it.
 
@@ -88,8 +88,8 @@ Total & 2,017 & 467 & 48 \\ \hline\hline
 Because 1,606 training lines constitute a relatively small dataset for deep neural recognizers, we followed instructor guidelines permitting public handwritten datasets to be appended strictly to the \texttt{train} split. Specifically, our \texttt{gold\_plus\_ext} training configuration combines:
 \begin{itemize}
     \item \texttt{khmer\_hw\_ocr\_v1.0\_gold} (\texttt{train}): 1,606 lines.
-    \item \texttt{Thareah/khmer-handwriting} (\texttt{train} split only) \cite{thareah2024khmer}: 2,311 grayscale line images.
-    \item \texttt{SoyVitou/khmer-handwritten-dataset-4.2k} (fixed 90\% random split, seed 42) \cite{soyvitou2024khmer}: 3,781 images (one empty label removed).
+    \item \texttt{Thareah/khmer-handwriting} (\texttt{train} split only): 2,311 grayscale line images.
+    \item \texttt{SoyVitou/khmer-handwritten-dataset-4.2k} (fixed 90\% random split, seed 42): 3,781 images (one empty label removed).
 \end{itemize}
 In total, \texttt{gold\_plus\_ext} contains 7,698 training lines (with a 190-character training vocabulary, compared with 156 unique characters in \texttt{gold\_only}). Its validation and test splits remain identically the 194-line and 217-line class splits. Duplicate cleaned mirrors such as \texttt{tozenz/khmer-handwriting-data} were excluded to prevent double-counting source images.
 
@@ -104,7 +104,7 @@ We implemented a shared data-preparation, evaluation, and comparison pipeline (\
 
 \subsection{Zero-Shot Baseline and Fine-Tuned Netra-OCR}
 
-As the required zero-shot baseline, we evaluated the official \texttt{netra-ocr} package \cite{netraocr2025} without any training on the 217-line test set. For fine-tuning, Netra-OCR was adapted on \texttt{gold\_plus\_ext} for up to 15 epochs with early stopping (stopping at epoch 14; best checkpoint at epoch 11 selected on Netra's internal 5\% training holdout rather than the official 194-line validation set). The fine-tuned PyTorch checkpoint was exported to ONNX format (\texttt{recognition/} bundle) and verified to match PyTorch outputs across 325/325 checked lines before isolated inference using \texttt{decoder="ar"}.
+As the required zero-shot baseline, we evaluated the official \texttt{netra-ocr} package without any training on the 217-line test set. For fine-tuning, Netra-OCR was adapted on \texttt{gold\_plus\_ext} for up to 15 epochs with early stopping (stopping at epoch 14; best checkpoint at epoch 11 selected on Netra's internal 5\% training holdout rather than the official 194-line validation set). The fine-tuned PyTorch checkpoint was exported to ONNX format (\texttt{recognition/} bundle) and verified to match PyTorch outputs across 325/325 checked lines before isolated inference using \texttt{decoder="ar"}.
 
 \subsection{CRNN + BiLSTM + CTC}
 
@@ -112,7 +112,7 @@ Our CRNN model processes grayscale line images resized to height 64~px while pre
 
 \subsection{Khmer-Pretrained TrOCR}
 
-Initial exploratory experiments with the English-oriented \texttt{microsoft/trocr-base-handwritten} checkpoint produced high error rates on Khmer text (66.19\% CER) due to mismatched tokenization and script pretraining. Consequently, we initialized our TrOCR vision encoder--decoder transformer from the Khmer-pretrained \texttt{kcsheang/khmerclipper-trocr-khmer} checkpoint (334.1M parameters, 50,414-token vocabulary, $384\times384$ encoder) \cite{khmerclipper2025}, retaining its original Khmer tokenizer. Crucially, images were passed directly through the pretrained processor resize without white square padding; preliminary tests showed that square padding compressed wide text lines into thin stripes and degraded validation CER sharply. Fine-tuning used AdamW (learning rate $5\times10^{-6}$, cosine warmup, effective batch size 8, early stopping patience 2), evaluating greedily on \texttt{val} and decoding \texttt{test} with beam search (width 4).
+Initial exploratory experiments with the English-oriented \texttt{microsoft/trocr-base-handwritten} checkpoint produced high error rates on Khmer text (66.19\% CER) due to mismatched tokenization and script pretraining. Consequently, we initialized our TrOCR vision encoder--decoder transformer from the Khmer-pretrained \texttt{kcsheang/khmerclipper-trocr-khmer} checkpoint (334.1M parameters, 50,414-token vocabulary, $384\times384$ encoder), retaining its original Khmer tokenizer. Crucially, images were passed directly through the pretrained processor resize without white square padding; preliminary tests showed that square padding compressed wide text lines into thin stripes and degraded validation CER sharply. Fine-tuning used AdamW (learning rate $5\times10^{-6}$, cosine warmup, effective batch size 8, early stopping patience 2), evaluating greedily on \texttt{val} and decoding \texttt{test} with beam search (width 4).
 
 \subsection{PARSeq-Style Transformer}
 
@@ -124,7 +124,19 @@ For PaddleOCR \cite{li2022ppocrv3}, we converted the manifests into tab-separate
 
 \subsection{Evaluation Metrics}
 
-The primary evaluation metric is corpus-level \textbf{Character Error Rate (CER)}, computed as total Levenshtein edit distance divided by total reference characters across all 217 test lines after Unicode NFC normalization. We also report whitespace-delimited \textbf{Word Error Rate (WER)}, \textbf{Exact-Line Match Accuracy}, and per-script CER for Khmer and mixed lines. Note that because Khmer does not consistently use spaces between words, whitespace WER is substantially higher than Khmer-segmented WER and is reported solely for consistent cross-model comparison.
+The primary evaluation metric is corpus-level \textbf{Character Error Rate (CER)}, computed over all $N = 217$ test lines after Unicode NFC normalization and \texttt{U+200B} removal:
+\begin{equation}
+\mathrm{CER} = \frac{\sum_{i=1}^{N} d_{\mathrm{char}}(r_i, \hat{r}_i)}{\sum_{i=1}^{N} |r_i|},
+\label{eq:cer}
+\end{equation}
+where $r_i$ and $\hat{r}_i$ denote the normalized reference and predicted character sequences for line $i$, $d_{\mathrm{char}}(\cdot, \cdot)$ is the Levenshtein edit distance (insertions, deletions, and substitutions), and $|r_i|$ is the reference length in Unicode code points.
+
+Analogously, whitespace-delimited \textbf{Word Error Rate (WER)} is defined as:
+\begin{equation}
+\mathrm{WER} = \frac{\sum_{i=1}^{N} d_{\mathrm{word}}(w_i, \hat{w}_i)}{\sum_{i=1}^{N} |w_i|},
+\label{eq:wer}
+\end{equation}
+where $w_i$ and $\hat{w}_i$ are the whitespace-tokenized reference and predicted word lists. We also report \textbf{Exact-Line Match Accuracy} and per-script CER for Khmer and mixed lines. Note that because Khmer does not consistently use spaces between words, whitespace WER is substantially higher than Khmer-segmented WER and is reported solely for consistent cross-model comparison.
 
 \section{Experiments and Results}
 \label{sec:results}
@@ -219,16 +231,6 @@ The authors thank Dr.\ Ly Rottana and Mr.\ Him Soklong of the Department of Comp
 \bibitem{valy2017sleukrith} D. Valy, M. Verleysen, S. Chhun, and J.-C. Burie, ``A new Khmer palm leaf manuscript dataset for document analysis and recognition---SleukRith set,'' in \emph{Proc. 4th Int. Workshop Historical Document Imaging and Processing (HIP)}, Kyoto, Japan, 2017, pp. 1--6.
 
 \bibitem{em2024word} H. Em, D. Valy, B. Gosselin, and S. Kong, ``Word spotting on Khmer printed documents,'' \emph{TSRJ}, 2024.
-
-\bibitem{thareah2024khmer} Thareah, ``Khmer handwriting dataset,'' Hugging Face Datasets. [Online]. Available: \url{https://huggingface.co/datasets/Thareah/khmer-handwriting}
-
-\bibitem{soyvitou2024khmer} V. Soy, ``Khmer handwritten dataset 4.2k,'' Hugging Face Datasets / GitHub. [Online]. Available: \url{https://huggingface.co/datasets/SoyVitou/khmer-handwritten-dataset-4.2k}
-
-\bibitem{mengheang2024khmer} Mengheang, ``Khmer handwritten OCR (CRNN+CTC),'' Hugging Face Model Hub. [Online]. Available: \url{https://huggingface.co/mengheang/khmer-handwritten-ocr}
-
-\bibitem{netraocr2025} Netra AI Lab, ``Netra-OCR: Squeeze-and-Excitation Transformer OCR for Khmer and English,'' GitHub / Hugging Face. [Online]. Available: \url{https://github.com/netra-ai-lab/Netra-OCR}
-
-\bibitem{khmerclipper2025} K. Sheang, ``KhmerClipper TrOCR Khmer,'' Hugging Face Model Hub. [Online]. Available: \url{https://huggingface.co/kcsheang/khmerclipper-trocr-khmer}
 
 \end{thebibliography}
 
