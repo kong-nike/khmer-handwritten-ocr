@@ -155,3 +155,9 @@ All large model weights, checkpoints, predictions CSVs, and evaluation reports a
 - **External datasets go into `train` only** (never `val` or `test`).
 - **Normalize to Unicode NFC** and strip `U+200B` before training and scoring.
 - **Document exact data counts & cleaning steps** in the final 4–6 page ACET paper.
+
+---
+
+## Acknowledgment
+
+The authors thank Dr. Ly Rottana and Mr. Him Soklong of the Department of Computer Science, Institute of Digital Technology, CADT, for guidance, dataset curation, and project supervision. We are also grateful to **Sokun Deny** for generously providing GPU compute resources used to run the full comparative experiments. Finally, we acknowledge all classmates who contributed handwritten pages and annotations to `khmer_hw_ocr_v1.0_gold`.
