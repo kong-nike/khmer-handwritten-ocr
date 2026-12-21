@@ -20,18 +20,14 @@ See [CV_PROJECT_OVERVIEW.md](CV_PROJECT_OVERVIEW.md) for full assignment details
 
 | Rank | Model | CER (%) | WER (%) | Exact (%) | Khmer CER (%) | Mixed CER (%) |
 | :---: | :--- | ---: | ---: | ---: | ---: | ---: |
-| 1 | **TrOCR-Khmer (`gold_plus_ext`, RTX 5070)** | **11.89** | **66.09** | 27.19 | **11.96** | **4.29** |
-| 2 | **TrOCR-Khmer (`gold_plus_ext`, Colab Pro)** | **12.10** | 67.05 | **27.65** | 12.17 | **4.29** |
-| 3 | **TrOCR-Khmer E2 (`gold_only`, Un Tithnarin)** | **12.68** | — | 26.73 | — | — |
-| 4 | **Netra-OCR Fine-Tuned (`gold_plus_ext`)** | **17.07** | 73.22 | 24.42 | 17.13 | 11.43 |
-| 5 | **CRNN+BiLSTM+CTC (`gold_plus_ext`, Colab T4)** | **17.49** | 84.78 | 9.68 | 17.42 | 24.29 |
-| 6 | **CRNN+BiLSTM+CTC (`gold_plus_ext`, RTX 5070)** | **17.61** | 90.17 | 9.22 | 17.58 | 21.43 |
-| 7 | **CRNN+BiLSTM+CTC (`gold_only`, Colab T4)** | **25.57** | 92.49 | 4.15 | 25.57 | 25.71 |
-| 8 | **PARSeq (`gold_plus_ext`, RTX 5070)** | **26.68** | 91.71 | 7.83 | 26.77 | 17.14 |
-| 9 | **PaddleOCR-rec (`gold_plus_ext`, RTX 5070)** | **42.54** | 94.99 | 1.84 | 42.62 | 34.29 |
+| 1 | **TrOCR-Khmer (`gold_plus_ext`)** | **11.89** | **66.09** | **27.19** | **11.96** | **4.29** |
+| 2 | **Netra-OCR Fine-Tuned (`gold_plus_ext`)** | **17.07** | 73.22 | 24.42 | 17.13 | 11.43 |
+| 3 | **CRNN+BiLSTM+CTC (`gold_plus_ext`)** | **17.49** | 84.78 | 9.68 | 17.42 | 24.29 |
+| 4 | **PARSeq (`gold_plus_ext`)** | **26.68** | 91.71 | 7.83 | 26.77 | 17.14 |
+| 5 | **PaddleOCR-rec (`gold_plus_ext`)** | **42.54** | 94.99 | 1.84 | 42.62 | 34.29 |
 | — | **Netra-OCR (zero-shot baseline)** | **50.92** | 155.88 | 1.38 | 50.81 | 62.86 |
 
-*(Test set breakdown: 215 Khmer-only lines, 2 mixed Khmer/Latin lines, 0 pure-Latin lines.)*
+*(Best run per model architecture. Test set breakdown: 215 Khmer-only lines, 2 mixed Khmer/Latin lines, 0 pure-Latin lines. CRNN ablation without external data: `gold_only` = 25.57% CER.)*
 
 - **Trained model weights:** _Hugging Face link TBD (pending upload)_
 - **See** [PROJECT_LOG.md](PROJECT_LOG.md) for full run notes and findings.
