@@ -30,6 +30,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.text_utils import detect_script, normalize_text  # noqa: E402
 
+HF_REPO_ID = os.environ.get("CV_HF_REPO_ID", "kong-nike/khmer-handwritten-ocr-models")
 DEFAULT_MODELS_DIR = Path(
     os.environ.get("CV_MODELS_DIR", "/content/drive/MyDrive/CV_PROJECT_STORAGE/models")
 )
@@ -43,17 +44,29 @@ MODEL_CHOICES = [
 _PREDICTOR_CACHE: dict[str, Callable[[Image.Image], str]] = {}
 
 
+def _resolve_trocr_dirs(models_dir: Path) -> tuple[Path, Path]:
+    ckpt_dir = models_dir / "trocr" / "gold_plus_ext" / "best_model"
+    proc_dir = models_dir / "trocr" / "gold_plus_ext" / "best_processor"
+    if ckpt_dir.exists():
+        return ckpt_dir, (proc_dir if proc_dir.exists() else ckpt_dir)
+    # Fallback: download straight from Hugging Face Hub
+    from huggingface_hub import snapshot_download
+    local_root = Path(
+        snapshot_download(
+            repo_id=HF_REPO_ID,
+            allow_patterns=["trocr/gold_plus_ext/best_model/*", "trocr/gold_plus_ext/best_processor/*"],
+        )
+    )
+    hf_ckpt = local_root / "trocr" / "gold_plus_ext" / "best_model"
+    hf_proc = local_root / "trocr" / "gold_plus_ext" / "best_processor"
+    return hf_ckpt, (hf_proc if hf_proc.exists() else hf_ckpt)
+
+
 def _build_trocr_predictor(models_dir: Path) -> Callable[[Image.Image], str]:
     import torch
     from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
-    ckpt_dir = models_dir / "trocr" / "gold_plus_ext" / "best_model"
-    proc_dir = models_dir / "trocr" / "gold_plus_ext" / "best_processor"
-    if not ckpt_dir.exists():
-        raise FileNotFoundError(
-            f"TrOCR weights not found at `{ckpt_dir}`. "
-            "Mount Google Drive or set CV_MODELS_DIR to your weights folder."
-        )
+    ckpt_dir, proc_dir = _resolve_trocr_dirs(models_dir)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     processor = TrOCRProcessor.from_pretrained(proc_dir if proc_dir.exists() else ckpt_dir)
@@ -77,9 +90,13 @@ def _build_crnn_predictor(models_dir: Path) -> Callable[[Image.Image], str]:
 
     ckpt_path = models_dir / "crnn_bilstm_ctc" / "gold_plus_ext" / "best_model.pt"
     if not ckpt_path.exists():
-        raise FileNotFoundError(
-            f"CRNN checkpoint not found at `{ckpt_path}`. "
-            "Mount Google Drive or set CV_MODELS_DIR to your weights folder."
+        # Fallback: download straight from Hugging Face Hub
+        from huggingface_hub import hf_hub_download
+        ckpt_path = Path(
+            hf_hub_download(
+                repo_id=HF_REPO_ID,
+                filename="crnn_bilstm_ctc/gold_plus_ext/best_model.pt",
+            )
         )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

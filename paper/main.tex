@@ -58,7 +58,7 @@ To address this gap, this paper makes the following contributions:
     \item We compare five recognition architectures, covering recurrent, encoder--decoder, and permutation-based sequence models, on the official writer-disjoint \path{khmer_hw_ocr_v1.0_gold} test split with identical normalization and scoring.
     \item We apply one data-hygiene procedure to all training and evaluation text: Unicode normalization, removal of invisible characters and empty labels, and exclusion of duplicate public mirrors.
     \item We measure the effect of public handwritten corpora \cite{thareah_ds,soyvitou_ds} added to the training split only, for a model trained from scratch and a pretrained model.
-    \item We analyse training dynamics and typical errors, and release a configuration-driven pipeline and demonstration\footnote{\url{https://github.com/kong-nike/khmer-handwritten-ocr}} for future Khmer HTR work.
+    \item We analyse training dynamics and typical errors, and release a configuration-driven pipeline and demonstration\footnote{\url{https://github.com/kong-nike/khmer-handwritten-ocr}} alongside trained model weights\footnote{\url{https://huggingface.co/kong-nike/khmer-handwritten-ocr-models}} for future Khmer HTR work.
 \end{itemize}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:method} describes the methodology. Section~\ref{sec:results} presents the results and discussion. Section~\ref{sec:limits} discusses limitations and future work, and Section~\ref{sec:conclusion} concludes.
