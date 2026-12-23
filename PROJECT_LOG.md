@@ -2,6 +2,7 @@
 
 > **Last Updated:** 2026-12-20  
 > **GitHub Repo:** https://github.com/kong-nike/khmer-handwritten-ocr (`main`)  
+> **Hugging Face Weights:** https://huggingface.co/kong-nike/khmer-handwritten-ocr-models  
 > **Colab Persistent Storage (5 TB Drive):** `/content/drive/MyDrive/CV_PROJECT_STORAGE/`  
 > **Submission Deadline:** **20 December 2026** | **Presentations:** G06–G10 (21 Dec) / G01–G05 (24 Dec)
 

@@ -38,7 +38,7 @@ See [CV_PROJECT_OVERVIEW.md](CV_PROJECT_OVERVIEW.md) for full assignment details
 
 *(External datasets were added to `train` **only**; `val` (194) and `test` (217) remained untouched.)*
 
-- **Trained model weights:** _Hugging Face link TBD (pending upload)_
+- **Trained model weights:** [kong-nike/khmer-handwritten-ocr-models](https://huggingface.co/kong-nike/khmer-handwritten-ocr-models) (Hugging Face Hub — TrOCR-Khmer, Netra-OCR fine-tuned, CRNN+BiLSTM+CTC, PARSeq, PaddleOCR-rec)
 - **See** [PROJECT_LOG.md](PROJECT_LOG.md) for full run notes and findings.
 
 ---
